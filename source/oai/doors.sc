@@ -1,0 +1,2517 @@
+// OAI DoorLock -- aim + proximity door toggle. No raycast (sc.exe cannot handle
+// the SHAPETEST_STATUS enum return of GET_SHAPE_TEST_RESULT in any form).
+//
+// Aim at a door or walk up to it (3m on foot, 10m in vehicle): a small
+// sphere marker appears over it, green = unlocked, red = locked.
+// Right D-pad (INPUT_FRONTEND_RIGHT) toggles the lock. Everything
+// discovered is UNLOCKED by default.
+//
+// 754 door/gate/garage models from the catalog are checked, 30 per frame:
+// once by proximity around the player, once at the aim point projected
+// from the player's forward vector. Per session memory (32 slots).
+// Locked doors re-enforced every tick while near.
+
+USING "commands_ped.sch"
+
+INT DL_MAX = 32
+INT DL_COUNT = 0
+MODEL_NAMES DL_MODEL[32]
+FLOAT DL_PX[32]
+FLOAT DL_PY[32]
+FLOAT DL_PZ[32]
+INT DL_LOCKED[32]
+INT DL_FIND_IDX = -1
+INT DL_CYCLE = 0
+// Closest candidate this frame
+MODEL_NAMES DL_BEST_MODEL
+FLOAT DL_BEST_X = 0.0
+FLOAT DL_BEST_Y = 0.0
+FLOAT DL_BEST_Z = 0.0
+FLOAT DL_BEST_D = 99.0
+FLOAT DL_BEST_RZ = 0.0
+FLOAT wdx = 0.0
+FLOAT wdy = 0.0
+INT DL_BEST_LOCKED = 0
+
+PROC DL_HELP(STRING s)
+    SET_TEXT_FONT(FONT_STANDARD)
+    SET_TEXT_SCALE(0.0, 0.4)
+    SET_TEXT_COLOUR(255, 255, 255, 255)
+    SET_TEXT_OUTLINE()
+    SET_TEXT_CENTRE(FALSE)
+    BEGIN_TEXT_COMMAND_DISPLAY_TEXT("STRING")
+    ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(s)
+    END_TEXT_COMMAND_DISPLAY_TEXT(0.02, 0.92)
+ENDPROC
+
+FUNC MODEL_NAMES DL_MODEL_AT(INT idx)
+    IF idx = 0
+        RETURN AP1_02_DOOR_L
+    ENDIF
+    IF idx = 1
+        RETURN AP1_02_DOOR_L001
+    ENDIF
+    IF idx = 2
+        RETURN AP1_02_DOOR_R
+    ENDIF
+    IF idx = 3
+        RETURN AP1_02_DOOR_R001
+    ENDIF
+    IF idx = 4
+        RETURN APA_PROP_APA_BANKDOOR_NEW
+    ENDIF
+    IF idx = 5
+        RETURN APA_PROP_APA_CUTSCENE_DOORA
+    ENDIF
+    IF idx = 6
+        RETURN APA_PROP_APA_CUTSCENE_DOORB
+    ENDIF
+    IF idx = 7
+        RETURN APA_PROP_YACHT_SHOWERDOOR
+    ENDIF
+    IF idx = 8
+        RETURN APA_P_MP_DOOR_01
+    ENDIF
+    IF idx = 9
+        RETURN APA_P_MP_DOOR_02
+    ENDIF
+    IF idx = 10
+        RETURN APA_P_MP_DOOR_03
+    ENDIF
+    IF idx = 11
+        RETURN APA_P_MP_DOOR_04
+    ENDIF
+    IF idx = 12
+        RETURN APA_P_MP_DOOR_05L
+    ENDIF
+    IF idx = 13
+        RETURN APA_P_MP_DOOR_05R
+    ENDIF
+    IF idx = 14
+        RETURN APA_P_MP_DOOR_06
+    ENDIF
+    IF idx = 15
+        RETURN APA_P_MP_DOOR_07
+    ENDIF
+    IF idx = 16
+        RETURN APA_P_MP_DOOR_APARTFRT_DOOR
+    ENDIF
+    IF idx = 17
+        RETURN APA_P_MP_DOOR_APARTFRT_DOOR_BLACK
+    ENDIF
+    IF idx = 18
+        RETURN APA_P_MP_DOOR_APART_DOOR
+    ENDIF
+    IF idx = 19
+        RETURN APA_P_MP_DOOR_APART_DOOR_BLACK
+    ENDIF
+    IF idx = 20
+        RETURN APA_P_MP_DOOR_MPA
+    ENDIF
+    IF idx = 21
+        RETURN APA_P_MP_DOOR_MPA2_FRNT
+    ENDIF
+    IF idx = 22
+        RETURN APA_P_MP_DOOR_STILT_DOOR
+    ENDIF
+    IF idx = 23
+        RETURN APA_P_MP_DOOR_STILT_DOORFRNT
+    ENDIF
+    IF idx = 24
+        RETURN APA_P_MP_H_SHOWERDOOR_S
+    ENDIF
+    IF idx = 25
+        RETURN APA_P_MP_YACHT_BATHROOMDOOR
+    ENDIF
+    IF idx = 26
+        RETURN APA_P_MP_YACHT_DOOR
+    ENDIF
+    IF idx = 27
+        RETURN APA_P_MP_YACHT_DOOR_01
+    ENDIF
+    IF idx = 28
+        RETURN APA_P_MP_YACHT_DOOR_02
+    ENDIF
+    IF idx = 29
+        RETURN CH_PROP_CH_VAULTDOOR01X
+    ENDIF
+    IF idx = 30
+        RETURN CH_PROP_CH_VAULT_SLIDE_DOOR_LRG
+    ENDIF
+    IF idx = 31
+        RETURN CH_PROP_CH_VAULT_SLIDE_DOOR_SM
+    ENDIF
+    IF idx = 32
+        RETURN CS2_03_BROKENGATE01
+    ENDIF
+    IF idx = 33
+        RETURN DOOR_SODA_01
+    ENDIF
+    IF idx = 34
+        RETURN DOOR_SODA_02
+    ENDIF
+    IF idx = 35
+        RETURN DT1_03_MP_DOOR
+    ENDIF
+    IF idx = 36
+        RETURN DT1_20_DIDIER_MP_DOOR
+    ENDIF
+    IF idx = 37
+        RETURN FACGATE_03B_L
+    ENDIF
+    IF idx = 38
+        RETURN FACGATE_03B_R
+    ENDIF
+    IF idx = 39
+        RETURN FARM_GATE
+    ENDIF
+    IF idx = 40
+        RETURN FIBDOOR_CHUNK01
+    ENDIF
+    IF idx = 41
+        RETURN FIBDOOR_CHUNK02
+    ENDIF
+    IF idx = 42
+        RETURN FIBDOOR_CHUNK03
+    ENDIF
+    IF idx = 43
+        RETURN FIBDOOR_CHUNK04
+    ENDIF
+    IF idx = 44
+        RETURN FIBDOOR_CHUNK05
+    ENDIF
+    IF idx = 45
+        RETURN FIBDOOR_CHUNK06
+    ENDIF
+    IF idx = 46
+        RETURN FIBDOOR_CHUNK07
+    ENDIF
+    IF idx = 47
+        RETURN FIBDOOR_CHUNK08
+    ENDIF
+    IF idx = 48
+        RETURN FIBDOOR_CHUNK09
+    ENDIF
+    IF idx = 49
+        RETURN FIBDOOR_CHUNK10
+    ENDIF
+    IF idx = 50
+        RETURN FNCCONSTRUC_01D_DOOR
+    ENDIF
+    IF idx = 51
+        RETURN FNCLINK_02_GATE
+    ENDIF
+    IF idx = 52
+        RETURN FNCRES_07GATE
+    ENDIF
+    IF idx = 53
+        RETURN FRIDGE_DOOR1
+    ENDIF
+    IF idx = 54
+        RETURN FRIDGE_DOOR2
+    ENDIF
+    IF idx = 55
+        RETURN GATE3_LOG
+    ENDIF
+    IF idx = 56
+        RETURN GATE_08_CHNK1
+    ENDIF
+    IF idx = 57
+        RETURN GATE_08_CHNK1_DAM
+    ENDIF
+    IF idx = 58
+        RETURN GATE_08_CHNK2
+    ENDIF
+    IF idx = 59
+        RETURN GATE_08_CHNK2_DAM
+    ENDIF
+    IF idx = 60
+        RETURN GATE_08_CHNK3
+    ENDIF
+    IF idx = 61
+        RETURN GATE_08_CHNK3_DAM
+    ENDIF
+    IF idx = 62
+        RETURN GATE_08_CHNK4
+    ENDIF
+    IF idx = 63
+        RETURN GATE_08_CHNK5
+    ENDIF
+    IF idx = 64
+        RETURN GATE_08_CHNK6
+    ENDIF
+    IF idx = 65
+        RETURN GATE_08_CHNK6_DAM
+    ENDIF
+    IF idx = 66
+        RETURN GATE_08_DAM
+    ENDIF
+    IF idx = 67
+        RETURN GOLD_VAULT_GATE_DAM
+    ENDIF
+    IF idx = 68
+        RETURN GR_PROP_GR_BUNKEDDOOR
+    ENDIF
+    IF idx = 69
+        RETURN GR_PROP_GR_BUNKEDDOOR_COL
+    ENDIF
+    IF idx = 70
+        RETURN GR_PROP_GR_BUNKEDDOOR_F
+    ENDIF
+    IF idx = 71
+        RETURN GR_PROP_GR_DOORPART
+    ENDIF
+    IF idx = 72
+        RETURN GR_PROP_GR_DOORPART_F
+    ENDIF
+    IF idx = 73
+        RETURN GR_PROP_GR_FNCLINK_03GATE3
+    ENDIF
+    IF idx = 74
+        RETURN GR_PROP_INTTRUCK_DOORBLOCKER
+    ENDIF
+    IF idx = 75
+        RETURN GR_PROP_INTTRUCK_DOOR_01
+    ENDIF
+    IF idx = 76
+        RETURN GR_PROP_INTTRUCK_DOOR_STATIC
+    ENDIF
+    IF idx = 77
+        RETURN HEI_DT1_03_MPH_DOOR_01
+    ENDIF
+    IF idx = 78
+        RETURN HEI_HEIST_APART2_DOOR
+    ENDIF
+    IF idx = 79
+        RETURN HEI_MOVER_PROP_HEIST_SEC_DOOR
+    ENDIF
+    IF idx = 80
+        RETURN HEI_PROP_BH1_08_HDOOR
+    ENDIF
+    IF idx = 81
+        RETURN HEI_PROP_CNTRDOOR_MPH_L
+    ENDIF
+    IF idx = 82
+        RETURN HEI_PROP_CNTRDOOR_MPH_R
+    ENDIF
+    IF idx = 83
+        RETURN HEI_PROP_DT1_20_MPH_DOOR_L
+    ENDIF
+    IF idx = 84
+        RETURN HEI_PROP_DT1_20_MPH_DOOR_R
+    ENDIF
+    IF idx = 85
+        RETURN HEI_PROP_HEIST_CARRIERDOORL
+    ENDIF
+    IF idx = 86
+        RETURN HEI_PROP_HEIST_CARRIERDOORR
+    ENDIF
+    IF idx = 87
+        RETURN HEI_PROP_HEIST_CUTSCENE_DOORA
+    ENDIF
+    IF idx = 88
+        RETURN HEI_PROP_HEIST_CUTSCENE_DOORB
+    ENDIF
+    IF idx = 89
+        RETURN HEI_PROP_HEIST_CUTSCENE_DOORC_L
+    ENDIF
+    IF idx = 90
+        RETURN HEI_PROP_HEIST_CUTSCENE_DOORC_R
+    ENDIF
+    IF idx = 91
+        RETURN HEI_PROP_HEIST_SAFEDEPDOOR
+    ENDIF
+    IF idx = 92
+        RETURN HEI_PROP_HEIST_SEC_DOOR
+    ENDIF
+    IF idx = 93
+        RETURN HEI_PROP_HEI_BANKDOOR_NEW
+    ENDIF
+    IF idx = 94
+        RETURN HEI_PROP_HEI_SHACK_DOOR
+    ENDIF
+    IF idx = 95
+        RETURN HEI_PROP_SM_14_MPH_DOOR_L
+    ENDIF
+    IF idx = 96
+        RETURN PROP_DOOR_01
+    ENDIF
+    IF idx = 97
+        RETURN HEI_PROP_SM_14_MPH_DOOR_R
+    ENDIF
+    IF idx = 98
+        RETURN HEI_PROP_SS1_MPINT_DOOR_L
+    ENDIF
+    IF idx = 99
+        RETURN HEI_PROP_SS1_MPINT_DOOR_R
+    ENDIF
+    IF idx = 100
+        RETURN HEI_PROP_SS1_MPINT_GARAGE2
+    ENDIF
+    IF idx = 101
+        RETURN HEI_PROP_STATION_GATE
+    ENDIF
+    IF idx = 102
+        RETURN HEI_PROP_SYNC_DOOR01A
+    ENDIF
+    IF idx = 103
+        RETURN HEI_PROP_SYNC_DOOR01B
+    ENDIF
+    IF idx = 104
+        RETURN HEI_PROP_SYNC_DOOR02A
+    ENDIF
+    IF idx = 105
+        RETURN HEI_PROP_SYNC_DOOR02B
+    ENDIF
+    IF idx = 106
+        RETURN HEI_PROP_SYNC_DOOR03
+    ENDIF
+    IF idx = 107
+        RETURN HEI_PROP_SYNC_DOOR04
+    ENDIF
+    IF idx = 108
+        RETURN HEI_PROP_SYNC_DOOR05A
+    ENDIF
+    IF idx = 109
+        RETURN HEI_PROP_SYNC_DOOR05B
+    ENDIF
+    IF idx = 110
+        RETURN HEI_PROP_SYNC_DOOR07
+    ENDIF
+    IF idx = 111
+        RETURN HEI_PROP_SYNC_DOOR_06
+    ENDIF
+    IF idx = 112
+        RETURN HEI_PROP_SYNC_DOOR_08
+    ENDIF
+    IF idx = 113
+        RETURN HEI_PROP_SYNC_DOOR_09
+    ENDIF
+    IF idx = 114
+        RETURN HEI_PROP_SYNC_DOOR_10
+    ENDIF
+    IF idx = 115
+        RETURN HEI_V_ILEV_BK_GATE2_MOLTEN
+    ENDIF
+    IF idx = 116
+        RETURN HEI_V_ILEV_BK_GATE2_PRIS
+    ENDIF
+    IF idx = 117
+        RETURN HEI_V_ILEV_BK_GATE_MOLTEN
+    ENDIF
+    IF idx = 118
+        RETURN HEI_V_ILEV_BK_GATE_PRIS
+    ENDIF
+    IF idx = 119
+        RETURN HEI_V_ILEV_BK_SAFEGATE_MOLTEN
+    ENDIF
+    IF idx = 120
+        RETURN HEI_V_ILEV_BK_SAFEGATE_PRIS
+    ENDIF
+    IF idx = 121
+        RETURN HEI_V_ILEV_FH_HEISTDOOR1
+    ENDIF
+    IF idx = 122
+        RETURN HEI_V_ILEV_FH_HEISTDOOR2
+    ENDIF
+    IF idx = 123
+        RETURN IMP_PROP_IMPEXP_CAR_DOOR_01A
+    ENDIF
+    IF idx = 124
+        RETURN IMP_PROP_IMPEXP_CAR_DOOR_02A
+    ENDIF
+    IF idx = 125
+        RETURN IMP_PROP_IMPEXP_CAR_DOOR_03A
+    ENDIF
+    IF idx = 126
+        RETURN IMP_PROP_IMPEXP_CAR_DOOR_04A
+    ENDIF
+    IF idx = 127
+        RETURN IMP_PROP_IMPEXP_CAR_DOOR_05A
+    ENDIF
+    IF idx = 128
+        RETURN IMP_PROP_IMPEXP_GARAGEGATE1
+    ENDIF
+    IF idx = 129
+        RETURN IMP_PROP_IMPEXP_GARAGEGATE2
+    ENDIF
+    IF idx = 130
+        RETURN IMP_PROP_IMPEXP_GARAGEGATE3
+    ENDIF
+    IF idx = 131
+        RETURN IMP_PROP_INT_GARAGE_MIRROR01
+    ENDIF
+    IF idx = 132
+        RETURN KT1_11_MP_DOOR
+    ENDIF
+    IF idx = 133
+        RETURN LRGGATE_01B_L
+    ENDIF
+    IF idx = 134
+        RETURN LRGGATE_01B_R
+    ENDIF
+    IF idx = 135
+        RETURN LR_PROP_SUPERMOD_DOOR_01
+    ENDIF
+    IF idx = 136
+        RETURN MEDSTATION_01_DOOR
+    ENDIF
+    IF idx = 137
+        RETURN MOVER_PROP_MINESHAFT_DOOR_FRAG_
+    ENDIF
+    IF idx = 138
+        RETURN POP_V_BANK_DOOR_L
+    ENDIF
+    IF idx = 139
+        RETURN POP_V_BANK_DOOR_R
+    ENDIF
+    IF idx = 140
+        RETURN PORT_XR_DOOR_01
+    ENDIF
+    IF idx = 141
+        RETURN PORT_XR_DOOR_04
+    ENDIF
+    IF idx = 142
+        RETURN PORT_XR_DOOR_05
+    ENDIF
+    IF idx = 143
+        RETURN PROP_ARMENIAN_GATE
+    ENDIF
+    IF idx = 144
+        RETURN PROP_ARM_GATE_L
+    ENDIF
+    IF idx = 145
+        RETURN PROP_A_TRAILER_DOOR_01
+    ENDIF
+    IF idx = 146
+        RETURN PROP_BANK_SHUTTER
+    ENDIF
+    IF idx = 147
+        RETURN PROP_BANK_VAULTDOOR
+    ENDIF
+    IF idx = 148
+        RETURN PROP_BARN_DOOR_L
+    ENDIF
+    IF idx = 149
+        RETURN PROP_BARN_DOOR_R
+    ENDIF
+    IF idx = 150
+        RETURN PROP_BARRIER_WAT_01A
+    ENDIF
+    IF idx = 151
+        RETURN PROP_BARRIER_WAT_03A
+    ENDIF
+    IF idx = 152
+        RETURN PROP_BARRIER_WAT_03B
+    ENDIF
+    IF idx = 153
+        RETURN PROP_BARRIER_WAT_04A
+    ENDIF
+    IF idx = 154
+        RETURN PROP_BARRIER_WAT_04A_DAM
+    ENDIF
+    IF idx = 155
+        RETURN PROP_BARRIER_WAT_04B
+    ENDIF
+    IF idx = 156
+        RETURN PROP_BARRIER_WAT_04B_DAM
+    ENDIF
+    IF idx = 157
+        RETURN PROP_BARRIER_WAT_04C
+    ENDIF
+    IF idx = 158
+        RETURN PROP_BARRIER_WAT_04C_DAM
+    ENDIF
+    IF idx = 159
+        RETURN PROP_BARRIER_WORK01A
+    ENDIF
+    IF idx = 160
+        RETURN PROP_BARRIER_WORK01A_L003
+    ENDIF
+    IF idx = 161
+        RETURN PROP_BARRIER_WORK01B
+    ENDIF
+    IF idx = 162
+        RETURN PROP_BARRIER_WORK01C
+    ENDIF
+    IF idx = 163
+        RETURN PROP_BARRIER_WORK01D
+    ENDIF
+    IF idx = 164
+        RETURN PROP_BARRIER_WORK02A
+    ENDIF
+    IF idx = 165
+        RETURN PROP_BARRIER_WORK04A
+    ENDIF
+    IF idx = 166
+        RETURN PROP_BARRIER_WORK05
+    ENDIF
+    IF idx = 167
+        RETURN PROP_BARRIER_WORK06A
+    ENDIF
+    IF idx = 168
+        RETURN PROP_BARRIER_WORK06B
+    ENDIF
+    IF idx = 169
+        RETURN PROP_BARRIER_WORK06B_L1_
+    ENDIF
+    IF idx = 170
+        RETURN PROP_BH1_03_GATE_L
+    ENDIF
+    IF idx = 171
+        RETURN PROP_BH1_03_GATE_R
+    ENDIF
+    IF idx = 172
+        RETURN PROP_BH1_44_DOOR_01L
+    ENDIF
+    IF idx = 173
+        RETURN PROP_BH1_44_DOOR_01R
+    ENDIF
+    IF idx = 174
+        RETURN PROP_BH1_48_BACKDOOR_L
+    ENDIF
+    IF idx = 175
+        RETURN PROP_BH1_48_BACKDOOR_R
+    ENDIF
+    IF idx = 176
+        RETURN PROP_BH1_48_GATE_1
+    ENDIF
+    IF idx = 177
+        RETURN PROP_BHHOTEL_DOOR_L
+    ENDIF
+    IF idx = 178
+        RETURN PROP_BHHOTEL_DOOR_R
+    ENDIF
+    IF idx = 179
+        RETURN PROP_BIOLAB_G_DOOR
+    ENDIF
+    IF idx = 180
+        RETURN PROP_BROKEN_CELL_GATE_01
+    ENDIF
+    IF idx = 181
+        RETURN PROP_BS_MAP_DOOR_01
+    ENDIF
+    IF idx = 182
+        RETURN PROP_BURTO_GATE_01
+    ENDIF
+    IF idx = 183
+        RETURN PROP_BURTO_GATE_01_RSREF001
+    ENDIF
+    IF idx = 184
+        RETURN PROP_CAR_DOOR_01
+    ENDIF
+    IF idx = 185
+        RETURN PROP_CAR_DOOR_02
+    ENDIF
+    IF idx = 186
+        RETURN PROP_CAR_DOOR_03
+    ENDIF
+    IF idx = 187
+        RETURN PROP_CAR_DOOR_04
+    ENDIF
+    IF idx = 188
+        RETURN PROP_CASINO_DOOR_01L
+    ENDIF
+    IF idx = 189
+        RETURN PROP_CASINO_DOOR_01R
+    ENDIF
+    IF idx = 190
+        RETURN PROP_CDOOR_L
+    ENDIF
+    IF idx = 191
+        RETURN PROP_CDOOR_R
+    ENDIF
+    IF idx = 192
+        RETURN PROP_CH1_07_DOOR_01L
+    ENDIF
+    IF idx = 193
+        RETURN PROP_CH1_07_DOOR_01R
+    ENDIF
+    IF idx = 194
+        RETURN PROP_CH1_07_DOOR_02L
+    ENDIF
+    IF idx = 195
+        RETURN PROP_CH1_07_DOOR_02R
+    ENDIF
+    IF idx = 196
+        RETURN PROP_CH2_05D_G_DOOR
+    ENDIF
+    IF idx = 197
+        RETURN PROP_CH2_07B_20_G_DOOR
+    ENDIF
+    IF idx = 198
+        RETURN PROP_CH2_09B_DOOR
+    ENDIF
+    IF idx = 199
+        RETURN PROP_CH2_09C_GARAGE_DOOR
+    ENDIF
+    IF idx = 200
+        RETURN PROP_CH3_01_TRLRDOOR_L
+    ENDIF
+    IF idx = 201
+        RETURN PROP_CH3_01_TRLRDOOR_R
+    ENDIF
+    IF idx = 202
+        RETURN PROP_CH3_04_DOOR_01L
+    ENDIF
+    IF idx = 203
+        RETURN PROP_CH3_04_DOOR_01R
+    ENDIF
+    IF idx = 204
+        RETURN PROP_CH3_04_DOOR_02
+    ENDIF
+    IF idx = 205
+        RETURN PROP_CH_025C_G_DOOR_01
+    ENDIF
+    IF idx = 206
+        RETURN PROP_CNTRDOOR_LD_L
+    ENDIF
+    IF idx = 207
+        RETURN PROP_CNTRDOOR_LD_R
+    ENDIF
+    IF idx = 208
+        RETURN PROP_COM_GAR_DOOR_01
+    ENDIF
+    IF idx = 209
+        RETURN PROP_COM_LS_DOOR_01
+    ENDIF
+    IF idx = 210
+        RETURN PROP_CONSLIFT_DOOR
+    ENDIF
+    IF idx = 211
+        RETURN PROP_CONTAINER_DOOR_MB_L
+    ENDIF
+    IF idx = 212
+        RETURN PROP_CONTAINER_DOOR_MB_R
+    ENDIF
+    IF idx = 213
+        RETURN PROP_CONTAINER_DOOR_MB_R1
+    ENDIF
+    IF idx = 214
+        RETURN PROP_CONTROL_RM_DOOR_01
+    ENDIF
+    IF idx = 215
+        RETURN PROP_CS4_05_TDOOR
+    ENDIF
+    IF idx = 216
+        RETURN PROP_CS4_11_DOOR
+    ENDIF
+    IF idx = 217
+        RETURN PROP_CS6_03_DOOR_L
+    ENDIF
+    IF idx = 218
+        RETURN PROP_CS6_03_DOOR_R
+    ENDIF
+    IF idx = 219
+        RETURN PROP_CS_FREIGHTDOOR_R1
+    ENDIF
+    IF idx = 220
+        RETURN PROP_CS_FRIDGE_DOOR
+    ENDIF
+    IF idx = 221
+        RETURN PROP_CS_GRAVYARD_GATE_L
+    ENDIF
+    IF idx = 222
+        RETURN PROP_CS_GRAVYARD_GATE_R
+    ENDIF
+    IF idx = 223
+        RETURN PROP_CS_SC1_11_GATE
+    ENDIF
+    IF idx = 224
+        RETURN PROP_CS_SM_27_GATE
+    ENDIF
+    IF idx = 225
+        RETURN PROP_CS_SM_27_GATE_RSREF001
+    ENDIF
+    IF idx = 226
+        RETURN PROP_CUB_DOOR_LIFEBLURB
+    ENDIF
+    IF idx = 227
+        RETURN PROP_DAMDOOR_01
+    ENDIF
+    IF idx = 228
+        RETURN PROP_DAM_SECDOOR_01
+    ENDIF
+    IF idx = 229
+        RETURN PROP_DOOR_BALCONY_LEFT
+    ENDIF
+    IF idx = 230
+        RETURN PROP_DOOR_BALCONY_RIGHT
+    ENDIF
+    IF idx = 231
+        RETURN PROP_DT1_20_MP_DOOR_L
+    ENDIF
+    IF idx = 232
+        RETURN PROP_DT1_20_MP_DOOR_R
+    ENDIF
+    IF idx = 233
+        RETURN PROP_EPSILON_DOOR_L
+    ENDIF
+    IF idx = 234
+        RETURN PROP_EPSILON_DOOR_R
+    ENDIF
+    IF idx = 235
+        RETURN PROP_FACEOFFICE_DOOR_L
+    ENDIF
+    IF idx = 236
+        RETURN PROP_FACEOFFICE_DOOR_R
+    ENDIF
+    IF idx = 237
+        RETURN PROP_FACGATE_01
+    ENDIF
+    IF idx = 238
+        RETURN PROP_FACGATE_01B
+    ENDIF
+    IF idx = 239
+        RETURN PROP_FACGATE_02POLE
+    ENDIF
+    IF idx = 240
+        RETURN PROP_FACGATE_02_L
+    ENDIF
+    IF idx = 241
+        RETURN PROP_FACGATE_03B_L
+    ENDIF
+    IF idx = 242
+        RETURN PROP_FACGATE_03B_R
+    ENDIF
+    IF idx = 243
+        RETURN PROP_FACGATE_03_L
+    ENDIF
+    IF idx = 244
+        RETURN PROP_FACGATE_03_LD_L
+    ENDIF
+    IF idx = 245
+        RETURN PROP_FACGATE_03_LD_R
+    ENDIF
+    IF idx = 246
+        RETURN PROP_FACGATE_03_R
+    ENDIF
+    IF idx = 247
+        RETURN PROP_FACGATE_04_L
+    ENDIF
+    IF idx = 248
+        RETURN PROP_FACGATE_04_R
+    ENDIF
+    IF idx = 249
+        RETURN PROP_FACGATE_05_R
+    ENDIF
+    IF idx = 250
+        RETURN PROP_FACGATE_06_L
+    ENDIF
+    IF idx = 251
+        RETURN PROP_FACGATE_06_R
+    ENDIF
+    IF idx = 252
+        RETURN PROP_FACGATE_07
+    ENDIF
+    IF idx = 253
+        RETURN PROP_FACGATE_07B
+    ENDIF
+    IF idx = 254
+        RETURN PROP_FACGATE_08
+    ENDIF
+    IF idx = 255
+        RETURN PROP_FACGATE_08_LD2
+    ENDIF
+    IF idx = 256
+        RETURN PROP_FACGATE_ID1_27
+    ENDIF
+    IF idx = 257
+        RETURN PROP_FNCLINK_01GATE1
+    ENDIF
+    IF idx = 258
+        RETURN PROP_FNCLINK_02GATE1
+    ENDIF
+    IF idx = 259
+        RETURN PROP_FNCLINK_02GATE2
+    ENDIF
+    IF idx = 260
+        RETURN PROP_FNCLINK_02GATE3
+    ENDIF
+    IF idx = 261
+        RETURN PROP_FNCLINK_02GATE4
+    ENDIF
+    IF idx = 262
+        RETURN PROP_FNCLINK_02GATE5
+    ENDIF
+    IF idx = 263
+        RETURN PROP_FNCLINK_02GATE6
+    ENDIF
+    IF idx = 264
+        RETURN PROP_FNCLINK_02GATE6_L
+    ENDIF
+    IF idx = 265
+        RETURN PROP_FNCLINK_02GATE6_R
+    ENDIF
+    IF idx = 266
+        RETURN PROP_FNCLINK_02GATE7
+    ENDIF
+    IF idx = 267
+        RETURN PROP_FNCLINK_03GATE1
+    ENDIF
+    IF idx = 268
+        RETURN PROP_FNCLINK_03GATE2
+    ENDIF
+    IF idx = 269
+        RETURN PROP_FNCLINK_03GATE3
+    ENDIF
+    IF idx = 270
+        RETURN PROP_FNCLINK_03GATE4
+    ENDIF
+    IF idx = 271
+        RETURN PROP_FNCLINK_03GATE5
+    ENDIF
+    IF idx = 272
+        RETURN PROP_FNCLINK_04GATE1
+    ENDIF
+    IF idx = 273
+        RETURN PROP_FNCLINK_06GATE2
+    ENDIF
+    IF idx = 274
+        RETURN PROP_FNCLINK_06GATE3
+    ENDIF
+    IF idx = 275
+        RETURN PROP_FNCLINK_07GATE1
+    ENDIF
+    IF idx = 276
+        RETURN PROP_FNCLINK_07GATE2
+    ENDIF
+    IF idx = 277
+        RETURN PROP_FNCLINK_07GATE3
+    ENDIF
+    IF idx = 278
+        RETURN PROP_FNCLINK_09GATE1
+    ENDIF
+    IF idx = 279
+        RETURN PROP_FNCPLY_01GATE
+    ENDIF
+    IF idx = 280
+        RETURN PROP_FNCRES_02_GATE1
+    ENDIF
+    IF idx = 281
+        RETURN PROP_FNCRES_03GATE1
+    ENDIF
+    IF idx = 282
+        RETURN PROP_FNCRES_06GATEL
+    ENDIF
+    IF idx = 283
+        RETURN PROP_FNCRES_06GATER
+    ENDIF
+    IF idx = 284
+        RETURN PROP_FNCRES_07GATE
+    ENDIF
+    IF idx = 285
+        RETURN PROP_FNCRES_08GATEL
+    ENDIF
+    IF idx = 286
+        RETURN PROP_FNCRES_09GATE
+    ENDIF
+    IF idx = 287
+        RETURN PROP_FNCSEC_01GATE
+    ENDIF
+    IF idx = 288
+        RETURN PROP_FNCWOOD_01GATE
+    ENDIF
+    IF idx = 289
+        RETURN PROP_FNCWOOD_07GATE1
+    ENDIF
+    IF idx = 290
+        RETURN PROP_GAR_DOOR_01
+    ENDIF
+    IF idx = 291
+        RETURN PROP_GAR_DOOR_02
+    ENDIF
+    IF idx = 292
+        RETURN PROP_GAR_DOOR_03
+    ENDIF
+    IF idx = 293
+        RETURN PROP_GAR_DOOR_04
+    ENDIF
+    IF idx = 294
+        RETURN PROP_GAR_DOOR_05
+    ENDIF
+    IF idx = 295
+        RETURN PROP_GAR_DOOR_05_L
+    ENDIF
+    IF idx = 296
+        RETURN PROP_GAR_DOOR_05_R
+    ENDIF
+    IF idx = 297
+        RETURN PROP_GAR_DOOR_A_01
+    ENDIF
+    IF idx = 298
+        RETURN PROP_GASCYL_RAMP_DOOR_01
+    ENDIF
+    IF idx = 299
+        RETURN PROP_GATECOM_01
+    ENDIF
+    IF idx = 300
+        RETURN PROP_GATECOM_02
+    ENDIF
+    IF idx = 301
+        RETURN PROP_GATE_AIRPORT_01
+    ENDIF
+    IF idx = 302
+        RETURN PROP_GATE_CULT_01_L
+    ENDIF
+    IF idx = 303
+        RETURN PROP_GATE_CULT_01_R
+    ENDIF
+    IF idx = 304
+        RETURN PROP_GATE_FARM_01A
+    ENDIF
+    IF idx = 305
+        RETURN PROP_GATE_FARM_03
+    ENDIF
+    IF idx = 306
+        RETURN PROP_GATE_MILITARY_01
+    ENDIF
+    IF idx = 307
+        RETURN PROP_GATE_PRISON_01
+    ENDIF
+    IF idx = 308
+        RETURN PROP_GATE_TEP_01_L
+    ENDIF
+    IF idx = 309
+        RETURN PROP_GATE_TEP_01_R
+    ENDIF
+    IF idx = 310
+        RETURN PROP_GOLD_VAULT_GATE_01
+    ENDIF
+    IF idx = 311
+        RETURN PROP_GRUMANDOOR_L
+    ENDIF
+    IF idx = 312
+        RETURN PROP_GRUMANDOOR_R
+    ENDIF
+    IF idx = 313
+        RETURN PROP_HANGER_DOOR_1
+    ENDIF
+    IF idx = 314
+        RETURN PROP_HOSPITALDOORS_START
+    ENDIF
+    IF idx = 315
+        RETURN PROP_HOSPITAL_DOOR_L
+    ENDIF
+    IF idx = 316
+        RETURN PROP_HOSPITAL_DOOR_R
+    ENDIF
+    IF idx = 317
+        RETURN PROP_HW1_03_GARDOOR_01
+    ENDIF
+    IF idx = 318
+        RETURN PROP_HW1_04_DOOR_R1
+    ENDIF
+    IF idx = 319
+        RETURN PROP_HW1_23_DOOR
+    ENDIF
+    IF idx = 320
+        RETURN PROP_ID2_11_GDOOR
+    ENDIF
+    IF idx = 321
+        RETURN PROP_ID_21_GARDOOR_01
+    ENDIF
+    IF idx = 322
+        RETURN PROP_ID_21_GARDOOR_02
+    ENDIF
+    IF idx = 323
+        RETURN PROP_INDUS_MEET_DOOR_L
+    ENDIF
+    IF idx = 324
+        RETURN PROP_INDUS_MEET_DOOR_R
+    ENDIF
+    IF idx = 325
+        RETURN PROP_INFLATEGATE_01
+    ENDIF
+    IF idx = 326
+        RETURN PROP_INT_GATE01
+    ENDIF
+    IF idx = 327
+        RETURN PROP_KT1_06_DOOR_L
+    ENDIF
+    IF idx = 328
+        RETURN PROP_KT1_06_DOOR_R
+    ENDIF
+    IF idx = 329
+        RETURN PROP_KT1_10_MPDOOR_L
+    ENDIF
+    IF idx = 330
+        RETURN PROP_KT1_10_MPDOOR_R
+    ENDIF
+    IF idx = 331
+        RETURN PROP_LD_BANKDOORS_01
+    ENDIF
+    IF idx = 332
+        RETURN PROP_LD_BANKDOORS_02
+    ENDIF
+    IF idx = 333
+        RETURN PROP_LD_BARRIER_01
+    ENDIF
+    IF idx = 334
+        RETURN PROP_LD_GARAGED_01
+    ENDIF
+    IF idx = 335
+        RETURN PROP_LD_JAIL_DOOR
+    ENDIF
+    IF idx = 336
+        RETURN PROP_LD_VAULT_DOOR
+    ENDIF
+    IF idx = 337
+        RETURN PROP_LRGGATE_01B
+    ENDIF
+    IF idx = 338
+        RETURN PROP_LRGGATE_01C_L
+    ENDIF
+    IF idx = 339
+        RETURN PROP_LRGGATE_01C_R
+    ENDIF
+    IF idx = 340
+        RETURN PROP_LRGGATE_01_L
+    ENDIF
+    IF idx = 341
+        RETURN PROP_LRGGATE_01_PST
+    ENDIF
+    IF idx = 342
+        RETURN PROP_LRGGATE_01_R
+    ENDIF
+    IF idx = 343
+        RETURN PROP_LRGGATE_02
+    ENDIF
+    IF idx = 344
+        RETURN PROP_LRGGATE_02_DAM
+    ENDIF
+    IF idx = 345
+        RETURN PROP_LRGGATE_02_L1_FRAG_
+    ENDIF
+    IF idx = 346
+        RETURN PROP_LRGGATE_03A
+    ENDIF
+    IF idx = 347
+        RETURN PROP_LRGGATE_03B
+    ENDIF
+    IF idx = 348
+        RETURN PROP_LRGGATE_04A
+    ENDIF
+    IF idx = 349
+        RETURN PROP_LRGGATE_05A
+    ENDIF
+    IF idx = 350
+        RETURN PROP_LRGGATE_06A
+    ENDIF
+    IF idx = 351
+        RETURN PROP_MAGENTA_DOOR
+    ENDIF
+    IF idx = 352
+        RETURN PROP_MAP_DOOR_01
+    ENDIF
+    IF idx = 353
+        RETURN PROP_MC_CONC_BARRIER_01
+    ENDIF
+    IF idx = 354
+        RETURN PROP_MICHAEL_DOOR
+    ENDIF
+    IF idx = 355
+        RETURN PROP_MICRO_CS_01_DOOR
+    ENDIF
+    IF idx = 356
+        RETURN PROP_MINESHAFT_DOOR
+    ENDIF
+    IF idx = 357
+        RETURN PROP_MINE_DOORNG_L
+    ENDIF
+    IF idx = 358
+        RETURN PROP_MINE_DOORNG_R
+    ENDIF
+    IF idx = 359
+        RETURN PROP_MOTEL_DOOR_09
+    ENDIF
+    IF idx = 360
+        RETURN PROP_MP_ARROW_BARRIER_01
+    ENDIF
+    IF idx = 361
+        RETURN PROP_MP_BARRIER_01
+    ENDIF
+    IF idx = 362
+        RETURN PROP_MP_BARRIER_01B
+    ENDIF
+    IF idx = 363
+        RETURN PROP_MP_BARRIER_02
+    ENDIF
+    IF idx = 364
+        RETURN PROP_MP_BARRIER_02B
+    ENDIF
+    IF idx = 365
+        RETURN PROP_NEWS_DISP_05A_DOOR
+    ENDIF
+    IF idx = 366
+        RETURN PROP_OUTDOOR_FAN_01
+    ENDIF
+    IF idx = 367
+        RETURN PROP_OUT_DOOR_SPEAKER
+    ENDIF
+    IF idx = 368
+        RETURN PROP_PAYNSPRAY_DOOR_L
+    ENDIF
+    IF idx = 369
+        RETURN PROP_PAYNSPRAY_DOOR_R
+    ENDIF
+    IF idx = 370
+        RETURN PROP_POLICE_DOOR_L
+    ENDIF
+    IF idx = 371
+        RETURN PROP_POLICE_DOOR_L_DAM
+    ENDIF
+    IF idx = 372
+        RETURN PROP_POLICE_DOOR_R
+    ENDIF
+    IF idx = 373
+        RETURN PROP_POLICE_DOOR_R_DAM
+    ENDIF
+    IF idx = 374
+        RETURN PROP_POLICE_DOOR_SURROUND
+    ENDIF
+    IF idx = 375
+        RETURN PROP_PRIS_DOOR_01_L
+    ENDIF
+    IF idx = 376
+        RETURN PROP_PRIS_DOOR_01_R
+    ENDIF
+    IF idx = 377
+        RETURN PROP_PRIS_DOOR_02
+    ENDIF
+    IF idx = 378
+        RETURN PROP_PRIS_DOOR_03
+    ENDIF
+    IF idx = 379
+        RETURN PROP_QL_REVOLVING_DOOR
+    ENDIF
+    IF idx = 380
+        RETURN PROP_RAILWAY_BARRIER_01
+    ENDIF
+    IF idx = 381
+        RETURN PROP_RAILWAY_BARRIER_02
+    ENDIF
+    IF idx = 382
+        RETURN PROP_RET_DOOR
+    ENDIF
+    IF idx = 383
+        RETURN PROP_RET_DOOR_02
+    ENDIF
+    IF idx = 384
+        RETURN PROP_RET_DOOR_03
+    ENDIF
+    IF idx = 385
+        RETURN PROP_RET_DOOR_04
+    ENDIF
+    IF idx = 386
+        RETURN PROP_RON_DOOR_01
+    ENDIF
+    IF idx = 387
+        RETURN PROP_RUB_BUSDOOR_01
+    ENDIF
+    IF idx = 388
+        RETURN PROP_RUB_BUSDOOR_02
+    ENDIF
+    IF idx = 389
+        RETURN PROP_SC1_06_GATE_L
+    ENDIF
+    IF idx = 390
+        RETURN PROP_SC1_06_GATE_R
+    ENDIF
+    IF idx = 391
+        RETURN PROP_SC1_12_DOOR
+    ENDIF
+    IF idx = 392
+        RETURN PROP_SC1_21_G_DOOR_01
+    ENDIF
+    IF idx = 393
+        RETURN PROP_SECDOOR_01
+    ENDIF
+    IF idx = 394
+        RETURN PROP_SECTION_GARAGE_01
+    ENDIF
+    IF idx = 395
+        RETURN PROP_SEC_BARRIER_LD_01A
+    ENDIF
+    IF idx = 396
+        RETURN PROP_SEC_BARRIER_LD_02A
+    ENDIF
+    IF idx = 397
+        RETURN PROP_SEC_GATE_01B
+    ENDIF
+    IF idx = 398
+        RETURN PROP_SEC_GATE_01C
+    ENDIF
+    IF idx = 399
+        RETURN PROP_SEC_GATE_01D
+    ENDIF
+    IF idx = 400
+        RETURN PROP_SHOP_FRONT_DOOR_L
+    ENDIF
+    IF idx = 401
+        RETURN PROP_SHOP_FRONT_DOOR_R
+    ENDIF
+    IF idx = 402
+        RETURN PROP_SHOWROOM_DOOR_L
+    ENDIF
+    IF idx = 403
+        RETURN PROP_SHOWROOM_DOOR_R
+    ENDIF
+    IF idx = 404
+        RETURN PROP_SHUTTERING01
+    ENDIF
+    IF idx = 405
+        RETURN PROP_SHUTTERING02
+    ENDIF
+    IF idx = 406
+        RETURN PROP_SHUTTERING03
+    ENDIF
+    IF idx = 407
+        RETURN PROP_SHUTTERING04
+    ENDIF
+    IF idx = 408
+        RETURN PROP_SH_TT_FRIDGEDOOR
+    ENDIF
+    IF idx = 409
+        RETURN PROP_SLUICEGATE
+    ENDIF
+    IF idx = 410
+        RETURN PROP_SLUICEGATEL
+    ENDIF
+    IF idx = 411
+        RETURN PROP_SLUICEGATER
+    ENDIF
+    IF idx = 412
+        RETURN PROP_SM1_11_DOORL
+    ENDIF
+    IF idx = 413
+        RETURN PROP_SM1_11_DOORR
+    ENDIF
+    IF idx = 414
+        RETURN PROP_SM1_11_GARAGED
+    ENDIF
+    IF idx = 415
+        RETURN PROP_SM_10_MP_DOOR
+    ENDIF
+    IF idx = 416
+        RETURN PROP_SM_27_DOOR
+    ENDIF
+    IF idx = 417
+        RETURN PROP_SM_27_GATE
+    ENDIF
+    IF idx = 418
+        RETURN PROP_SM_27_GATE_02
+    ENDIF
+    IF idx = 419
+        RETURN PROP_SM_27_GATE_03
+    ENDIF
+    IF idx = 420
+        RETURN PROP_SM_27_GATE_03_RSREF001
+    ENDIF
+    IF idx = 421
+        RETURN PROP_SM_27_GATE_04
+    ENDIF
+    IF idx = 422
+        RETURN PROP_SM_27_GATE_04_RSREF001
+    ENDIF
+    IF idx = 423
+        RETURN PROP_SM_27_GATE_RSREF001
+    ENDIF
+    IF idx = 424
+        RETURN PROP_SNOW_FACGATE_01
+    ENDIF
+    IF idx = 425
+        RETURN PROP_SNOW_GATE_FARM_03
+    ENDIF
+    IF idx = 426
+        RETURN PROP_SS1_05_MP_DOOR
+    ENDIF
+    IF idx = 427
+        RETURN PROP_SS1_08_MP_DOOR_L
+    ENDIF
+    IF idx = 428
+        RETURN PROP_SS1_08_MP_DOOR_R
+    ENDIF
+    IF idx = 429
+        RETURN PROP_SS1_10_DOOR_L
+    ENDIF
+    IF idx = 430
+        RETURN PROP_SS1_10_DOOR_R
+    ENDIF
+    IF idx = 431
+        RETURN PROP_SS1_14_GARAGE_DOOR
+    ENDIF
+    IF idx = 432
+        RETURN PROP_SS1_MPINT_DOOR_L
+    ENDIF
+    IF idx = 433
+        RETURN PROP_SS1_MPINT_DOOR_R
+    ENDIF
+    IF idx = 434
+        RETURN PROP_SS1_MPINT_GARAGE
+    ENDIF
+    IF idx = 435
+        RETURN PROP_SS1_MPINT_GARAGE_CL
+    ENDIF
+    IF idx = 436
+        RETURN PROP_START_GATE_01
+    ENDIF
+    IF idx = 437
+        RETURN PROP_STRIP_DOOR_01
+    ENDIF
+    IF idx = 438
+        RETURN PROP_TAIL_GATE_COL
+    ENDIF
+    IF idx = 439
+        RETURN PROP_TEST_DOOR
+    ENDIF
+    IF idx = 440
+        RETURN PROP_TRAILER_DOOR_CLOSED
+    ENDIF
+    IF idx = 441
+        RETURN PROP_TRAILER_DOOR_OPEN
+    ENDIF
+    IF idx = 442
+        RETURN PROP_VAULT_DOOR_SCENE
+    ENDIF
+    IF idx = 443
+        RETURN PROP_VAULT_SHUTTER
+    ENDIF
+    IF idx = 444
+        RETURN PROP_V_DOOR_44
+    ENDIF
+    IF idx = 445
+        RETURN PROP_WARDROBE_DOOR_01
+    ENDIF
+    IF idx = 446
+        RETURN P_BS_MAP_DOOR_01_S
+    ENDIF
+    IF idx = 447
+        RETURN P_CABLECAR_S_DOOR_L
+    ENDIF
+    IF idx = 448
+        RETURN P_CABLECAR_S_DOOR_R
+    ENDIF
+    IF idx = 449
+        RETURN P_CS1_14B_TRAIN_ESDOOR
+    ENDIF
+    IF idx = 450
+        RETURN P_CUT_DOOR_01
+    ENDIF
+    IF idx = 451
+        RETURN P_CUT_DOOR_02
+    ENDIF
+    IF idx = 452
+        RETURN P_CUT_DOOR_03
+    ENDIF
+    IF idx = 453
+        RETURN P_DISP_02_DOOR_01
+    ENDIF
+    IF idx = 454
+        RETURN P_FIN_VAULTDOOR_S
+    ENDIF
+    IF idx = 455
+        RETURN P_GAR_DOOR_01_S
+    ENDIF
+    IF idx = 456
+        RETURN P_GAR_DOOR_02_S
+    ENDIF
+    IF idx = 457
+        RETURN P_GAR_DOOR_03_S
+    ENDIF
+    IF idx = 458
+        RETURN P_GATE_PRISON_01_S
+    ENDIF
+    IF idx = 459
+        RETURN P_GDOOR1COLOBJECT_S
+    ENDIF
+    IF idx = 460
+        RETURN P_GDOOR1_S
+    ENDIF
+    IF idx = 461
+        RETURN P_GDOORTEST_S
+    ENDIF
+    IF idx = 462
+        RETURN P_HW1_22_DOORS_S
+    ENDIF
+    IF idx = 463
+        RETURN P_JEWEL_DOOR_L
+    ENDIF
+    IF idx = 464
+        RETURN P_JEWEL_DOOR_R1
+    ENDIF
+    IF idx = 465
+        RETURN P_MP_SHOWERDOOR_S
+    ENDIF
+    IF idx = 466
+        RETURN P_PO1_01_DOORM_S
+    ENDIF
+    IF idx = 467
+        RETURN P_SEC_GATE_01_S
+    ENDIF
+    IF idx = 468
+        RETURN P_SEC_GATE_01_S_COL
+    ENDIF
+    IF idx = 469
+        RETURN SF_PROP_SF_SHUTTER_01A
+    ENDIF
+    IF idx = 470
+        RETURN SM_14_MP_DOOR_L
+    ENDIF
+    IF idx = 471
+        RETURN SM_14_MP_DOOR_R
+    ENDIF
+    IF idx = 472
+        RETURN SM_27_GATE003_NE_CUSTOM001
+    ENDIF
+    IF idx = 473
+        RETURN SM_27_GATEB_002
+    ENDIF
+    IF idx = 474
+        RETURN SM_27_GATEB_01
+    ENDIF
+    IF idx = 475
+        RETURN SM_27_GATEC_002
+    ENDIF
+    IF idx = 476
+        RETURN SM_27_GATEC_002_IREF001
+    ENDIF
+    IF idx = 477
+        RETURN SM_27_GATEC_002_IREF002
+    ENDIF
+    IF idx = 478
+        RETURN SM_27_GATEC_002_IREF004
+    ENDIF
+    IF idx = 479
+        RETURN SM_27_GATEC_002_IREF005
+    ENDIF
+    IF idx = 480
+        RETURN SM_27_GROUNDC_GATES_01
+    ENDIF
+    IF idx = 481
+        RETURN S_M_Y_DOORMAN_01
+    ENDIF
+    IF idx = 482
+        RETURN TAILGATER
+    ENDIF
+    IF idx = 483
+        RETURN TAILGATER2
+    ENDIF
+    IF idx = 484
+        RETURN VB_43_DOOR_L_MP
+    ENDIF
+    IF idx = 485
+        RETURN VB_43_DOOR_R_MP
+    ENDIF
+    IF idx = 486
+        RETURN VEND_WATER_DOOR
+    ENDIF
+    IF idx = 487
+        RETURN V_ILEV_247DOOR
+    ENDIF
+    IF idx = 488
+        RETURN V_ILEV_247DOOR_R
+    ENDIF
+    IF idx = 489
+        RETURN V_ILEV_ABBMAINDOOR
+    ENDIF
+    IF idx = 490
+        RETURN V_ILEV_ABBMAINDOOR2
+    ENDIF
+    IF idx = 491
+        RETURN V_ILEV_ARM_SECDOOR
+    ENDIF
+    IF idx = 492
+        RETURN V_ILEV_BANK4DOOR01
+    ENDIF
+    IF idx = 493
+        RETURN V_ILEV_BANK4DOOR02
+    ENDIF
+    IF idx = 494
+        RETURN V_ILEV_BANK4DOORCLS01
+    ENDIF
+    IF idx = 495
+        RETURN V_ILEV_BANK4DOORCLS02
+    ENDIF
+    IF idx = 496
+        RETURN V_ILEV_BK_DOOR
+    ENDIF
+    IF idx = 497
+        RETURN V_ILEV_BK_DOOR2
+    ENDIF
+    IF idx = 498
+        RETURN V_ILEV_BK_GATE
+    ENDIF
+    IF idx = 499
+        RETURN V_ILEV_BK_GATE2
+    ENDIF
+    IF idx = 500
+        RETURN V_ILEV_BK_GATEDAM
+    ENDIF
+    IF idx = 501
+        RETURN V_ILEV_BK_SAFEGATE
+    ENDIF
+    IF idx = 502
+        RETURN V_ILEV_BK_VAULTDOOR
+    ENDIF
+    IF idx = 503
+        RETURN V_ILEV_BL_DOOREL_L
+    ENDIF
+    IF idx = 504
+        RETURN V_ILEV_BL_DOOREL_R
+    ENDIF
+    IF idx = 505
+        RETURN V_ILEV_BL_DOORPOOL
+    ENDIF
+    IF idx = 506
+        RETURN V_ILEV_BL_DOORSL_L
+    ENDIF
+    IF idx = 507
+        RETURN V_ILEV_BL_DOORSL_R
+    ENDIF
+    IF idx = 508
+        RETURN V_ILEV_BL_DOOR_L
+    ENDIF
+    IF idx = 509
+        RETURN V_ILEV_BL_DOOR_R
+    ENDIF
+    IF idx = 510
+        RETURN V_ILEV_BL_SHUTTER1
+    ENDIF
+    IF idx = 511
+        RETURN V_ILEV_BL_SHUTTER2
+    ENDIF
+    IF idx = 512
+        RETURN V_ILEV_BS_DOOR
+    ENDIF
+    IF idx = 513
+        RETURN V_ILEV_CARMOD3DOOR
+    ENDIF
+    IF idx = 514
+        RETURN V_ILEV_CARMOD3DOORLOD
+    ENDIF
+    IF idx = 515
+        RETURN V_ILEV_CBANKCOUNTDOOR01
+    ENDIF
+    IF idx = 516
+        RETURN V_ILEV_CBANKVAULDOOR01
+    ENDIF
+    IF idx = 517
+        RETURN V_ILEV_CBANKVAULGATE01
+    ENDIF
+    IF idx = 518
+        RETURN V_ILEV_CBANKVAULGATE02
+    ENDIF
+    IF idx = 519
+        RETURN V_ILEV_CD_DOOR
+    ENDIF
+    IF idx = 520
+        RETURN V_ILEV_CD_DOOR2
+    ENDIF
+    IF idx = 521
+        RETURN V_ILEV_CD_DOOR3
+    ENDIF
+    IF idx = 522
+        RETURN V_ILEV_CD_ENTRYDOOR
+    ENDIF
+    IF idx = 523
+        RETURN V_ILEV_CD_SECDOOR
+    ENDIF
+    IF idx = 524
+        RETURN V_ILEV_CD_SECDOOR2
+    ENDIF
+    IF idx = 525
+        RETURN V_ILEV_CF_OFFICEDOOR
+    ENDIF
+    IF idx = 526
+        RETURN V_ILEV_CLOTHMIDDOOR
+    ENDIF
+    IF idx = 527
+        RETURN V_ILEV_CM_DOOR1
+    ENDIF
+    IF idx = 528
+        RETURN V_ILEV_COR_DARKDOOR
+    ENDIF
+    IF idx = 529
+        RETURN V_ILEV_COR_DOORLIFT01
+    ENDIF
+    IF idx = 530
+        RETURN V_ILEV_COR_DOORLIFT02
+    ENDIF
+    IF idx = 531
+        RETURN V_ILEV_COR_FIREDOOR
+    ENDIF
+    IF idx = 532
+        RETURN V_ILEV_COR_FIREDOORWIDE
+    ENDIF
+    IF idx = 533
+        RETURN V_ILEV_COR_OFFDOORA
+    ENDIF
+    IF idx = 534
+        RETURN V_ILEV_CSR_DOOR_L
+    ENDIF
+    IF idx = 535
+        RETURN V_ILEV_CSR_DOOR_R
+    ENDIF
+    IF idx = 536
+        RETURN V_ILEV_CSR_GARAGEDOOR
+    ENDIF
+    IF idx = 537
+        RETURN V_ILEV_CS_DOOR
+    ENDIF
+    IF idx = 538
+        RETURN V_ILEV_CS_DOOR01
+    ENDIF
+    IF idx = 539
+        RETURN V_ILEV_CS_DOOR01_R
+    ENDIF
+    IF idx = 540
+        RETURN V_ILEV_CT_DOOR01
+    ENDIF
+    IF idx = 541
+        RETURN V_ILEV_CT_DOOR02
+    ENDIF
+    IF idx = 542
+        RETURN V_ILEV_CT_DOOR03
+    ENDIF
+    IF idx = 543
+        RETURN V_ILEV_CT_DOORL
+    ENDIF
+    IF idx = 544
+        RETURN V_ILEV_CT_DOORR
+    ENDIF
+    IF idx = 545
+        RETURN V_ILEV_DEPBOXDOOR01
+    ENDIF
+    IF idx = 546
+        RETURN V_ILEV_DEVIANTFRONTDOOR
+    ENDIF
+    IF idx = 547
+        RETURN V_ILEV_DEV_DOOR
+    ENDIF
+    IF idx = 548
+        RETURN V_ILEV_DEV_WINDOWDOOR
+    ENDIF
+    IF idx = 549
+        RETURN V_ILEV_DOOR_ORANGE
+    ENDIF
+    IF idx = 550
+        RETURN V_ILEV_DOOR_ORANGESOLID
+    ENDIF
+    IF idx = 551
+        RETURN V_ILEV_EPSSTOREDOOR
+    ENDIF
+    IF idx = 552
+        RETURN V_ILEV_FA_BACKDOOR
+    ENDIF
+    IF idx = 553
+        RETURN V_ILEV_FA_DINEDOOR
+    ENDIF
+    IF idx = 554
+        RETURN V_ILEV_FA_FRONTDOOR
+    ENDIF
+    IF idx = 555
+        RETURN V_ILEV_FA_ROOMDOOR
+    ENDIF
+    IF idx = 556
+        RETURN V_ILEV_FA_SLIDEDOOR
+    ENDIF
+    IF idx = 557
+        RETURN V_ILEV_FA_WARDDOORL
+    ENDIF
+    IF idx = 558
+        RETURN V_ILEV_FA_WARDDOORR
+    ENDIF
+    IF idx = 559
+        RETURN V_ILEV_FBISECGATE
+    ENDIF
+    IF idx = 560
+        RETURN V_ILEV_FB_DOOR01
+    ENDIF
+    IF idx = 561
+        RETURN V_ILEV_FB_DOOR02
+    ENDIF
+    IF idx = 562
+        RETURN V_ILEV_FB_DOORSHORTL
+    ENDIF
+    IF idx = 563
+        RETURN V_ILEV_FB_DOORSHORTR
+    ENDIF
+    IF idx = 564
+        RETURN V_ILEV_FB_SL_DOOR01
+    ENDIF
+    IF idx = 565
+        RETURN V_ILEV_FH_BEDRMDOOR
+    ENDIF
+    IF idx = 566
+        RETURN V_ILEV_FH_DOOR01
+    ENDIF
+    IF idx = 567
+        RETURN V_ILEV_FH_DOOR02
+    ENDIF
+    IF idx = 568
+        RETURN V_ILEV_FH_DOOR03
+    ENDIF
+    IF idx = 569
+        RETURN V_ILEV_FH_DOOR03GLAS
+    ENDIF
+    IF idx = 570
+        RETURN V_ILEV_FH_DOOR4
+    ENDIF
+    IF idx = 571
+        RETURN V_ILEV_FH_DOOR5
+    ENDIF
+    IF idx = 572
+        RETURN V_ILEV_FH_FRNTDOOR
+    ENDIF
+    IF idx = 573
+        RETURN V_ILEV_FH_FRONTDOOR
+    ENDIF
+    IF idx = 574
+        RETURN V_ILEV_FH_SLIDINGDOOR
+    ENDIF
+    IF idx = 575
+        RETURN V_ILEV_FIBL_DOOR01
+    ENDIF
+    IF idx = 576
+        RETURN V_ILEV_FIBL_DOOR02
+    ENDIF
+    IF idx = 577
+        RETURN V_ILEV_FIB_DOOR1
+    ENDIF
+    IF idx = 578
+        RETURN V_ILEV_FIB_DOOR1_S
+    ENDIF
+    IF idx = 579
+        RETURN V_ILEV_FIB_DOOR2
+    ENDIF
+    IF idx = 580
+        RETURN V_ILEV_FIB_DOOR3
+    ENDIF
+    IF idx = 581
+        RETURN V_ILEV_FIB_DOORBRN
+    ENDIF
+    IF idx = 582
+        RETURN V_ILEV_FIB_DOORE_L
+    ENDIF
+    IF idx = 583
+        RETURN V_ILEV_FIB_DOORE_R
+    ENDIF
+    IF idx = 584
+        RETURN V_ILEV_FIB_DOOR_MAINT
+    ENDIF
+    IF idx = 585
+        RETURN V_ILEV_FINELEVDOOR01
+    ENDIF
+    IF idx = 586
+        RETURN V_ILEV_FINGATE
+    ENDIF
+    IF idx = 587
+        RETURN V_ILEV_FIN_VAULTDOOR
+    ENDIF
+    IF idx = 588
+        RETURN V_ILEV_GANGSAFEDOOR
+    ENDIF
+    IF idx = 589
+        RETURN V_ILEV_GARAGELIFTDOOR
+    ENDIF
+    IF idx = 590
+        RETURN V_ILEV_GASDOOR
+    ENDIF
+    IF idx = 591
+        RETURN V_ILEV_GASDOOR_R
+    ENDIF
+    IF idx = 592
+        RETURN V_ILEV_GCDOOR02GLS
+    ENDIF
+    IF idx = 593
+        RETURN V_ILEV_GC_DOOR01
+    ENDIF
+    IF idx = 594
+        RETURN V_ILEV_GC_DOOR02
+    ENDIF
+    IF idx = 595
+        RETURN V_ILEV_GC_DOOR03
+    ENDIF
+    IF idx = 596
+        RETURN V_ILEV_GC_DOOR04
+    ENDIF
+    IF idx = 597
+        RETURN V_ILEV_GENBANKDOOR1
+    ENDIF
+    IF idx = 598
+        RETURN V_ILEV_GENBANKDOOR2
+    ENDIF
+    IF idx = 599
+        RETURN V_ILEV_GENDOOR01
+    ENDIF
+    IF idx = 600
+        RETURN V_ILEV_GENDOOR02
+    ENDIF
+    IF idx = 601
+        RETURN V_ILEV_GTDOOR
+    ENDIF
+    IF idx = 602
+        RETURN V_ILEV_GTDOOR02
+    ENDIF
+    IF idx = 603
+        RETURN V_ILEV_HD_DOOR_L
+    ENDIF
+    IF idx = 604
+        RETURN V_ILEV_HD_DOOR_R
+    ENDIF
+    IF idx = 605
+        RETURN V_ILEV_HOUSEDOOR1
+    ENDIF
+    IF idx = 606
+        RETURN V_ILEV_J2_DOOR
+    ENDIF
+    IF idx = 607
+        RETURN V_ILEV_JANITOR_FRONTDOOR
+    ENDIF
+    IF idx = 608
+        RETURN V_ILEV_LESTER_DOORFRONT
+    ENDIF
+    IF idx = 609
+        RETURN V_ILEV_LESTER_DOORVERANDA
+    ENDIF
+    IF idx = 610
+        RETURN V_ILEV_LOSTDOOR
+    ENDIF
+    IF idx = 611
+        RETURN V_ILEV_LOSTTOILETDOOR
+    ENDIF
+    IF idx = 612
+        RETURN V_ILEV_METHDOORBUST
+    ENDIF
+    IF idx = 613
+        RETURN V_ILEV_METHDOORSCUFF
+    ENDIF
+    IF idx = 614
+        RETURN V_ILEV_METHTRAILDOOR
+    ENDIF
+    IF idx = 615
+        RETURN V_ILEV_MLDOOR02
+    ENDIF
+    IF idx = 616
+        RETURN V_ILEV_ML_DOOR1
+    ENDIF
+    IF idx = 617
+        RETURN V_ILEV_MM_DOOR
+    ENDIF
+    IF idx = 618
+        RETURN V_ILEV_MM_DOORDAUGHTER
+    ENDIF
+    IF idx = 619
+        RETURN V_ILEV_MM_DOORM_L
+    ENDIF
+    IF idx = 620
+        RETURN V_ILEV_MM_DOORM_R
+    ENDIF
+    IF idx = 621
+        RETURN V_ILEV_MM_DOORSON
+    ENDIF
+    IF idx = 622
+        RETURN V_ILEV_MM_DOORW
+    ENDIF
+    IF idx = 623
+        RETURN V_ILEV_MOTELDOORCSO
+    ENDIF
+    IF idx = 624
+        RETURN V_ILEV_MP_HIGH_FRONTDOOR
+    ENDIF
+    IF idx = 625
+        RETURN V_ILEV_MP_LOW_FRONTDOOR
+    ENDIF
+    IF idx = 626
+        RETURN V_ILEV_MP_MID_FRONTDOOR
+    ENDIF
+    IF idx = 627
+        RETURN V_ILEV_PHROOFDOOR
+    ENDIF
+    IF idx = 628
+        RETURN V_ILEV_PH_CELLGATE
+    ENDIF
+    IF idx = 629
+        RETURN V_ILEV_PH_CELLGATE02
+    ENDIF
+    IF idx = 630
+        RETURN V_ILEV_PH_DOOR002
+    ENDIF
+    IF idx = 631
+        RETURN V_ILEV_PH_DOOR01
+    ENDIF
+    IF idx = 632
+        RETURN V_ILEV_PH_GENDOOR
+    ENDIF
+    IF idx = 633
+        RETURN V_ILEV_PH_GENDOOR002
+    ENDIF
+    IF idx = 634
+        RETURN V_ILEV_PH_GENDOOR003
+    ENDIF
+    IF idx = 635
+        RETURN V_ILEV_PH_GENDOOR004
+    ENDIF
+    IF idx = 636
+        RETURN V_ILEV_PH_GENDOOR005
+    ENDIF
+    IF idx = 637
+        RETURN V_ILEV_PH_GENDOOR006
+    ENDIF
+    IF idx = 638
+        RETURN V_ILEV_PO_DOOR
+    ENDIF
+    IF idx = 639
+        RETURN V_ILEV_RA_DOOR1_L
+    ENDIF
+    IF idx = 640
+        RETURN V_ILEV_RA_DOOR1_R
+    ENDIF
+    IF idx = 641
+        RETURN V_ILEV_RA_DOOR2
+    ENDIF
+    IF idx = 642
+        RETURN V_ILEV_RA_DOOR3
+    ENDIF
+    IF idx = 643
+        RETURN V_ILEV_RA_DOOR4L
+    ENDIF
+    IF idx = 644
+        RETURN V_ILEV_RA_DOOR4R
+    ENDIF
+    IF idx = 645
+        RETURN V_ILEV_RA_DOORSAFE
+    ENDIF
+    IF idx = 646
+        RETURN V_ILEV_RC_DOOR1
+    ENDIF
+    IF idx = 647
+        RETURN V_ILEV_RC_DOOR1_ST
+    ENDIF
+    IF idx = 648
+        RETURN V_ILEV_RC_DOOR2
+    ENDIF
+    IF idx = 649
+        RETURN V_ILEV_RC_DOOR3_L
+    ENDIF
+    IF idx = 650
+        RETURN V_ILEV_RC_DOOR3_R
+    ENDIF
+    IF idx = 651
+        RETURN V_ILEV_RC_DOOREL_L
+    ENDIF
+    IF idx = 652
+        RETURN V_ILEV_RC_DOOREL_R
+    ENDIF
+    IF idx = 653
+        RETURN V_ILEV_ROC_DOOR1_L
+    ENDIF
+    IF idx = 654
+        RETURN V_ILEV_ROC_DOOR1_R
+    ENDIF
+    IF idx = 655
+        RETURN V_ILEV_ROC_DOOR2
+    ENDIF
+    IF idx = 656
+        RETURN V_ILEV_ROC_DOOR3
+    ENDIF
+    IF idx = 657
+        RETURN V_ILEV_ROC_DOOR4
+    ENDIF
+    IF idx = 658
+        RETURN V_ILEV_ROC_DOOR5
+    ENDIF
+    IF idx = 659
+        RETURN V_ILEV_SERV_DOOR01
+    ENDIF
+    IF idx = 660
+        RETURN V_ILEV_SHRF2DOOR
+    ENDIF
+    IF idx = 661
+        RETURN V_ILEV_SHRFDOOR
+    ENDIF
+    IF idx = 662
+        RETURN V_ILEV_SOL_OFF_DOOR01
+    ENDIF
+    IF idx = 663
+        RETURN V_ILEV_SPRAYDOOR
+    ENDIF
+    IF idx = 664
+        RETURN V_ILEV_SS_DOOR01
+    ENDIF
+    IF idx = 665
+        RETURN V_ILEV_SS_DOOR02
+    ENDIF
+    IF idx = 666
+        RETURN V_ILEV_SS_DOOR03
+    ENDIF
+    IF idx = 667
+        RETURN V_ILEV_SS_DOOR04
+    ENDIF
+    IF idx = 668
+        RETURN V_ILEV_SS_DOOR5_L
+    ENDIF
+    IF idx = 669
+        RETURN V_ILEV_SS_DOOR5_R
+    ENDIF
+    IF idx = 670
+        RETURN V_ILEV_SS_DOOR7
+    ENDIF
+    IF idx = 671
+        RETURN V_ILEV_SS_DOOR8
+    ENDIF
+    IF idx = 672
+        RETURN V_ILEV_SS_DOOREXT
+    ENDIF
+    IF idx = 673
+        RETURN V_ILEV_STAD_FDOOR
+    ENDIF
+    IF idx = 674
+        RETURN V_ILEV_STAFFDOOR
+    ENDIF
+    IF idx = 675
+        RETURN V_ILEV_STORE_DOOR
+    ENDIF
+    IF idx = 676
+        RETURN V_ILEV_TA_DOOR
+    ENDIF
+    IF idx = 677
+        RETURN V_ILEV_TA_DOOR2
+    ENDIF
+    IF idx = 678
+        RETURN V_ILEV_TORT_DOOR
+    ENDIF
+    IF idx = 679
+        RETURN V_ILEV_TOW_DOORLIFTA
+    ENDIF
+    IF idx = 680
+        RETURN V_ILEV_TOW_DOORLIFTB
+    ENDIF
+    IF idx = 681
+        RETURN V_ILEV_TREV_DOOR
+    ENDIF
+    IF idx = 682
+        RETURN V_ILEV_TREV_DOORBATH
+    ENDIF
+    IF idx = 683
+        RETURN V_ILEV_TREV_DOORFRONT
+    ENDIF
+    IF idx = 684
+        RETURN V_ILEV_TREV_PATIODOOR
+    ENDIF
+    IF idx = 685
+        RETURN V_ILEV_VAGOSTOILETDOOR
+    ENDIF
+    IF idx = 686
+        RETURN V_ILEV_VAG_DOOR
+    ENDIF
+    IF idx = 687
+        RETURN V_RES_D_CLOSETDOORL
+    ENDIF
+    IF idx = 688
+        RETURN V_RES_D_CLOSETDOORR
+    ENDIF
+    IF idx = 689
+        RETURN V_RES_TT_FRIDGEDOOR
+    ENDIF
+    IF idx = 690
+        RETURN V_RET_FH_DOORFRMWIDE
+    ENDIF
+    IF idx = 691
+        RETURN XM3_PROP_XM3_DOOR_WHS_01A
+    ENDIF
+    IF idx = 692
+        RETURN XM3_PROP_XM3_FIREDOOR_01A
+    ENDIF
+    IF idx = 693
+        RETURN XM3_PROP_XM3_FIREDOOR_01B
+    ENDIF
+    IF idx = 694
+        RETURN XM3_PROP_XM3_GATE_01A
+    ENDIF
+    IF idx = 695
+        RETURN XM3_PROP_XM3_GATE_FARM_L_01A
+    ENDIF
+    IF idx = 696
+        RETURN XM3_PROP_XM3_GATE_FARM_R_01A
+    ENDIF
+    IF idx = 697
+        RETURN XM3_PROP_XM3_GATE_L_01A
+    ENDIF
+    IF idx = 698
+        RETURN XM3_PROP_XM3_GATE_R_01A
+    ENDIF
+    IF idx = 699
+        RETURN XM3_PROP_XM3_ROAD_BARRIER_01A
+    ENDIF
+    IF idx = 700
+        RETURN XM_FACILITY_DOOR_01_FRAG_
+    ENDIF
+    IF idx = 701
+        RETURN XM_FACILITY_DOOR_02_FRAG_
+    ENDIF
+    IF idx = 702
+        RETURN XM_INT_LEV_SUB_DOORL
+    ENDIF
+    IF idx = 703
+        RETURN XM_INT_LEV_SUB_DOORR
+    ENDIF
+    IF idx = 704
+        RETURN XM_INT_LEV_XM17_BASE_DOOR
+    ENDIF
+    IF idx = 705
+        RETURN XM_INT_LEV_XM17_BASE_DOOR_02
+    ENDIF
+    IF idx = 706
+        RETURN XM_PROP_AGT_CIA_DOOR_EL_02_L
+    ENDIF
+    IF idx = 707
+        RETURN XM_PROP_AGT_CIA_DOOR_EL_02_R
+    ENDIF
+    IF idx = 708
+        RETURN XM_PROP_AGT_CIA_DOOR_EL_L
+    ENDIF
+    IF idx = 709
+        RETURN XM_PROP_AGT_CIA_DOOR_EL_R
+    ENDIF
+    IF idx = 710
+        RETURN XM_PROP_AGT_DOOR_01
+    ENDIF
+    IF idx = 711
+        RETURN XM_PROP_BASE_BLAST_DOOR_01
+    ENDIF
+    IF idx = 712
+        RETURN XM_PROP_BASE_BLAST_DOOR_01A
+    ENDIF
+    IF idx = 713
+        RETURN XM_PROP_BASE_BLAST_DOOR_02A
+    ENDIF
+    IF idx = 714
+        RETURN XM_PROP_BASE_BLAST_DOOR_02_L
+    ENDIF
+    IF idx = 715
+        RETURN XM_PROP_BASE_BLAST_DOOR_02_R
+    ENDIF
+    IF idx = 716
+        RETURN XM_PROP_BASE_CABINET_DOOR_01
+    ENDIF
+    IF idx = 717
+        RETURN XM_PROP_BASE_DOOR_02
+    ENDIF
+    IF idx = 718
+        RETURN XM_PROP_BASE_DOOR_04
+    ENDIF
+    IF idx = 719
+        RETURN XM_PROP_BASE_HEAVY_DOOR_01
+    ENDIF
+    IF idx = 720
+        RETURN XM_PROP_BASE_SLIDE_DOOR
+    ENDIF
+    IF idx = 721
+        RETURN XM_PROP_CANNON_ROOM_DOOR
+    ENDIF
+    IF idx = 722
+        RETURN XM_PROP_CANNON_ROOM_DOOR_02
+    ENDIF
+    IF idx = 723
+        RETURN XM_PROP_FACILITY_DOOR_01
+    ENDIF
+    IF idx = 724
+        RETURN XM_PROP_FACILITY_DOOR_02
+    ENDIF
+    IF idx = 725
+        RETURN XM_PROP_IAA_BASE_DOOR_01
+    ENDIF
+    IF idx = 726
+        RETURN XM_PROP_IAA_BASE_DOOR_02
+    ENDIF
+    IF idx = 727
+        RETURN XM_PROP_INT_AVENGER_DOOR_01A
+    ENDIF
+    IF idx = 728
+        RETURN XM_PROP_LAB_BARRIER01
+    ENDIF
+    IF idx = 729
+        RETURN XM_PROP_LAB_BARRIER02
+    ENDIF
+    IF idx = 730
+        RETURN XM_PROP_LAB_DOOR01_DNA_L
+    ENDIF
+    IF idx = 731
+        RETURN XM_PROP_LAB_DOOR01_DNA_R
+    ENDIF
+    IF idx = 732
+        RETURN XM_PROP_LAB_DOOR01_L
+    ENDIF
+    IF idx = 733
+        RETURN XM_PROP_LAB_DOOR01_LBTH_L
+    ENDIF
+    IF idx = 734
+        RETURN XM_PROP_LAB_DOOR01_LBTH_R
+    ENDIF
+    IF idx = 735
+        RETURN XM_PROP_LAB_DOOR01_R
+    ENDIF
+    IF idx = 736
+        RETURN XM_PROP_LAB_DOOR01_STACK_L
+    ENDIF
+    IF idx = 737
+        RETURN XM_PROP_LAB_DOOR01_STACK_R
+    ENDIF
+    IF idx = 738
+        RETURN XM_PROP_LAB_DOOR01_STAR_L
+    ENDIF
+    IF idx = 739
+        RETURN XM_PROP_LAB_DOOR01_STAR_R
+    ENDIF
+    IF idx = 740
+        RETURN XM_PROP_LAB_DOOR02_R
+    ENDIF
+    IF idx = 741
+        RETURN XM_PROP_SILO_ELEV_DOOR01_L
+    ENDIF
+    IF idx = 742
+        RETURN XM_PROP_SILO_ELEV_DOOR01_R
+    ENDIF
+    IF idx = 743
+        RETURN XM_PROP_X17_BUNKER_DOOR
+    ENDIF
+    IF idx = 744
+        RETURN XM_PROP_X17_SILO_DOOR_L_01A
+    ENDIF
+    IF idx = 745
+        RETURN XM_PROP_X17_SILO_DOOR_R_01A
+    ENDIF
+    RETURN AP1_02_DOOR_L
+ENDFUNC
+
+INT DL_MODEL_COUNT = 746
+
+// Lock round-trip: try to change the door state and see if it sticks.
+// A non-door model simply won't respond.
+FUNC BOOL DL_VALIDATE_DOOR(MODEL_NAMES model, VECTOR pos)
+    BOOL s1 = FALSE
+    FLOAT r1 = 0.0
+    GET_STATE_OF_CLOSEST_DOOR_OF_TYPE(model, pos, s1, r1)
+    SET_STATE_OF_CLOSEST_DOOR_OF_TYPE(model, pos, TRUE, 0.0, FALSE)
+    BOOL s2 = FALSE
+    FLOAT r2 = 0.0
+    GET_STATE_OF_CLOSEST_DOOR_OF_TYPE(model, pos, s2, r2)
+    SET_STATE_OF_CLOSEST_DOOR_OF_TYPE(model, pos, s1, 0.0, FALSE)
+    IF s2 = TRUE
+        IF s1 = FALSE
+            RETURN TRUE
+        ENDIF
+    ENDIF
+    SET_STATE_OF_CLOSEST_DOOR_OF_TYPE(model, pos, FALSE, 0.0, FALSE)
+    BOOL s3 = FALSE
+    FLOAT r3 = 0.0
+    GET_STATE_OF_CLOSEST_DOOR_OF_TYPE(model, pos, s3, r3)
+    SET_STATE_OF_CLOSEST_DOOR_OF_TYPE(model, pos, s1, 0.0, FALSE)
+    IF s3 = FALSE
+        IF s1 = TRUE
+            RETURN TRUE
+        ENDIF
+    ENDIF
+    RETURN FALSE
+ENDFUNC
+
+PROC DL_FIND(MODEL_NAMES model, VECTOR pos)
+    DL_FIND_IDX = -1
+    INT i = 0
+    WHILE i < DL_COUNT
+        IF DL_MODEL[i] = model
+            VECTOR dp = <<0.0, 0.0, 0.0>>
+            dp.x = DL_PX[i]
+            dp.y = DL_PY[i]
+            dp.z = DL_PZ[i]
+            IF VDIST(dp, pos) < 0.6
+                DL_FIND_IDX = i
+            ENDIF
+        ENDIF
+        i = i + 1
+    ENDWHILE
+ENDPROC
+
+PROC DL_RECORD(MODEL_NAMES model, VECTOR pos, INT locked)
+    DL_FIND(model, pos)
+    IF DL_FIND_IDX >= 0
+        DL_LOCKED[DL_FIND_IDX] = locked
+    ENDIF
+    IF DL_FIND_IDX < 0
+        IF DL_COUNT < DL_MAX
+            DL_MODEL[DL_COUNT] = model
+            DL_PX[DL_COUNT] = pos.x
+            DL_PY[DL_COUNT] = pos.y
+            DL_PZ[DL_COUNT] = pos.z
+            DL_LOCKED[DL_COUNT] = locked
+            DL_COUNT = DL_COUNT + 1
+        ENDIF
+    ENDIF
+ENDPROC
+
+PROC DL_SET_DOOR(MODEL_NAMES model, VECTOR pos, INT locked)
+    IF locked = 1
+        SET_STATE_OF_CLOSEST_DOOR_OF_TYPE(model, pos, TRUE, 0.0, FALSE)
+    ENDIF
+    IF locked = 0
+        SET_STATE_OF_CLOSEST_DOOR_OF_TYPE(model, pos, FALSE, 0.0, FALSE)
+    ENDIF
+ENDPROC
+
+// Natural push physics for unlocked doors. Unlock only, spring kept.
+PROC DL_PUSH_OPEN(MODEL_NAMES model, VECTOR pos)
+    INT doorHash = 0
+    SET_STATE_OF_CLOSEST_DOOR_OF_TYPE(model, pos, FALSE, -1.0, FALSE)
+    IF DOOR_SYSTEM_FIND_EXISTING_DOOR(pos, model, doorHash)
+        DOOR_SYSTEM_SET_DOOR_STATE(doorHash, DOORSTATE_UNLOCKED, TRUE, TRUE)
+        DOOR_SYSTEM_SET_SPRING_REMOVED(doorHash, FALSE, TRUE, TRUE)
+    ENDIF
+ENDPROC
+
+PROC OAI_DOORS_TICK()
+    PED_INDEX pp = PLAYER_PED_ID()
+    VECTOR ppos = GET_ENTITY_COORDS(pp, TRUE)
+    // Clear remembered door if player moved away
+    IF DL_BEST_D < 99.0
+        VECTOR oldpos = <<0.0, 0.0, 0.0>>
+        oldpos.x = DL_BEST_X
+        oldpos.y = DL_BEST_Y
+        oldpos.z = DL_BEST_Z
+        FLOAT maxClear = 3.0
+        IF IS_PED_IN_ANY_VEHICLE(pp, FALSE)
+            maxClear = 10.0
+        ENDIF
+        IF VDIST(ppos, oldpos) > maxClear + 1.0
+            DL_BEST_D = 99.0
+        ENDIF
+    ENDIF
+    // Aim point: project forward from player
+    FLOAT aimRange = 3.0
+    IF IS_PED_IN_ANY_VEHICLE(pp, FALSE)
+        aimRange = 10.0
+    ENDIF
+    VECTOR fwd = GET_ENTITY_FORWARD_VECTOR(pp)
+    VECTOR aimpos = <<0.0, 0.0, 0.0>>
+    aimpos.x = ppos.x + fwd.x * aimRange
+    aimpos.y = ppos.y + fwd.y * aimRange
+    aimpos.z = ppos.z + fwd.z * aimRange
+    // Cycle 30 models per frame through the 754-model catalog
+    INT n = 0
+    WHILE n < 30
+        INT idx = DL_CYCLE + n
+        IF idx >= DL_MODEL_COUNT
+            idx = idx - DL_MODEL_COUNT
+        ENDIF
+        MODEL_NAMES model = DL_MODEL_AT(idx)
+        // Check 1: proximity around player
+        VECTOR found = <<0.0, 0.0, 0.0>>
+        VECTOR rot = <<0.0, 0.0, 0.0>>
+        IF GET_COORDS_AND_ROTATION_OF_CLOSEST_OBJECT_OF_TYPE(ppos, aimRange, model, found, rot)
+            FLOAT d = VDIST(ppos, found)
+            IF d < aimRange
+                IF d < DL_BEST_D
+                    DL_BEST_D = d
+                    DL_BEST_MODEL = model
+                    DL_BEST_X = found.x
+                    DL_BEST_Y = found.y
+                    DL_BEST_Z = found.z
+                    DL_BEST_RZ = rot.z
+                ENDIF
+            ENDIF
+        ENDIF
+        // Check 2: aim point (raycast approximation)
+        VECTOR afound = <<0.0, 0.0, 0.0>>
+        VECTOR arot = <<0.0, 0.0, 0.0>>
+        IF GET_COORDS_AND_ROTATION_OF_CLOSEST_OBJECT_OF_TYPE(aimpos, 1.5, model, afound, arot)
+            FLOAT ad = VDIST(aimpos, afound)
+            IF ad < 1.5
+                FLOAT pd = VDIST(ppos, afound)
+                IF pd < aimRange
+                    IF pd < DL_BEST_D
+                        DL_BEST_D = pd
+                        DL_BEST_MODEL = model
+                        DL_BEST_X = afound.x
+                        DL_BEST_Y = afound.y
+                        DL_BEST_Z = afound.z
+                    ENDIF
+                ENDIF
+            ENDIF
+        ENDIF
+        n = n + 1
+    ENDWHILE
+    DL_CYCLE = DL_CYCLE + 30
+    IF DL_CYCLE >= DL_MODEL_COUNT
+        DL_CYCLE = 0
+    ENDIF
+    // If we have a candidate, validate / mark / toggle
+    FLOAT maxR = 3.0
+    IF IS_PED_IN_ANY_VEHICLE(pp, FALSE)
+        maxR = 10.0
+    ENDIF
+    IF DL_BEST_D < maxR
+        VECTOR bpos = <<0.0, 0.0, 0.0>>
+        bpos.x = DL_BEST_X
+        bpos.y = DL_BEST_Y
+        bpos.z = DL_BEST_Z
+        DL_FIND(DL_BEST_MODEL, bpos)
+        INT locked = 0
+        IF DL_FIND_IDX >= 0
+            locked = DL_LOCKED[DL_FIND_IDX]
+        ENDIF
+        IF DL_FIND_IDX < 0
+            // First sight: validate, then unlock by default
+            IF DL_VALIDATE_DOOR(DL_BEST_MODEL, bpos)
+                DL_SET_DOOR(DL_BEST_MODEL, bpos, 0)
+                DL_RECORD(DL_BEST_MODEL, bpos, 0)
+            ENDIF
+        ENDIF
+        DL_BEST_LOCKED = locked
+        // Marker - original position: at the door, +2.0 height, no offset
+        VECTOR mp = <<0.0, 0.0, 0.0>>
+        mp.x = DL_BEST_X
+        mp.y = DL_BEST_Y
+        mp.z = DL_BEST_Z + 2.0
+        IF locked = 1
+            DRAW_MARKER_SPHERE(mp, 0.08, 255, 255, 255, 0.6)
+        ENDIF
+        IF locked = 0
+            // Ring parallel to the door plane: vertical (X 90) + door yaw + 90
+            DRAW_MARKER(MARKER_RING, mp, <<0.0, 0.0, 0.0>>, <<90.0, 0.0, DL_BEST_RZ + 90.0>>, <<0.3, 0.3, 0.3>>, 255, 255, 255, 150, FALSE, FALSE)
+        ENDIF
+        // Push physics for unlocked
+        IF locked = 0
+            DL_PUSH_OPEN(DL_BEST_MODEL, bpos)
+        ENDIF
+        // Toggle
+        IF IS_CONTROL_JUST_PRESSED(PLAYER_CONTROL, INPUT_FRONTEND_RIGHT)
+            INT nl = 1
+            IF locked = 1
+                nl = 0
+            ENDIF
+            DL_SET_DOOR(DL_BEST_MODEL, bpos, nl)
+            DL_RECORD(DL_BEST_MODEL, bpos, nl)
+            IF nl = 1
+                DL_HELP("Door locked")
+            ENDIF
+            IF nl = 0
+                DL_HELP("Door unlocked")
+            ENDIF
+        ENDIF
+    ENDIF
+    // Re-enforce locked doors within 80m
+    INT i = 0
+    WHILE i < DL_COUNT
+        IF DL_LOCKED[i] = 1
+            VECTOR dp = <<0.0, 0.0, 0.0>>
+            dp.x = DL_PX[i]
+            dp.y = DL_PY[i]
+            dp.z = DL_PZ[i]
+            IF VDIST(dp, ppos) < 80.0
+                DL_SET_DOOR(DL_MODEL[i], dp, 1)
+            ENDIF
+        ENDIF
+        i = i + 1
+    ENDWHILE
+ENDPROC

@@ -1,0 +1,191 @@
+OAI — Open All Interiors v0.1.4 (auto-loader + menu)
+=============================================
+Resident script: calls ON_ENTER_MP() by name at boot (dev_ng
+commands_dlc.sch), loads everything, then idles per-frame.
+Same logic as InteriorsV — 300m proximity, IPL swaps, conflict
+and mission guards, door states, entity sets, scenario groups.
+Menu: LB+RB+X for per-interior toggles and customization.
+Doors: proximity-based lock system (white markers, Right D-pad
+toggles), 746-model catalog scan.
+
+Build: uncompiled source. No hardware result yet.
+
+
+BOOT SEQUENCE
+-------------
+1. ON_ENTER_MP() — MP changeset (~10s transition: freeze, loading
+   circle, "entering online")
+2. OAI_SETUP_BLIPS() — map blips for main interiors
+3. OAI_DLC_BOOT() — base IPLs for each DLC requested once
+4. OAI_DLC_TICK() — after 5s, checks which DLCs actually loaded
+   via IS_IPL_ACTIVE, loads full IPL sets for present DLCs only
+
+
+PART 1: INTERIORSV LOGIC (per-frame tick)
+-----------------------------------------
+39 interior PROCs, one per InteriorsV location. Proximity-based
+load/unload (300m), conflict guards, door unlocks, entity sets,
+scenario groups — ported from interiors.cpp.
+
+Safehouses:
+  ClintonResidence, FranklinMansion, MichaelHouse, TrevorTrailer
+
+Mission interiors:
+  PremiumDeluxeMotorsport, LesterHouse, LesterFactory, Lifeinvader,
+  FloydHouse, Vangelico, MaxRenda, FIB (mission-guarded),
+  Chopshop, TequiLaLa, FameorShame, CluckingBell, Foundry,
+  EpsilonRoom, JanitorHouse, ONeilRanch, Scrapyard,
+  HumaneLab (mission-guarded), OmegaGarage, BlaineCountyBank,
+  DignityYacht, ContainerShip, UnionDepositoryVault (mission-guarded),
+  UnionDepositoryParking, Slaughterhouse, SolomonOffice (mission-guarded),
+  Methlab, Morgue (mission-guarded), Motel (mission-guarded),
+  PaletoSheriffOffice, SandySheriffOffice, PoliceStationRooms,
+  YanktonSurveillance, PacificBankVault, FleecaBanks
+
+MRPD extra (mpheist, not in InteriorsV's IPL set):
+  hei_dt1_19_interior_0_heist_police_dlc_milo_
+
+Per-frame extras:
+  Map blips (boot)
+  Teleports (FIB floors 47/49/53, Humane elevator, UD vault,
+    Solomon's office, morgue, motel, casino, arcade, bunker,
+    facility hatches, CEO garages) — walk into the marker,
+    3s cooldown prevents bounce-back, ped must be on foot
+  12 prop yaw fixes (Fleeca vault doors)
+
+
+PART 2: DLC INTERIORS (split per DLC)
+--------------------------------------
+DLC interiors are gated on their DLC actually being present.
+At boot, only the base IPL for each DLC is requested. After 5s,
+OAI_DLC_TICK checks IS_IPL_ACTIVE for each base IPL. If present,
+the full IPL set for that DLC loads. If absent, nothing loads —
+no partial interiors, no broken exteriors, no markers to void.
+
+--- mpvinewood (Diamond Casino & Resort) — GATED ---
+  Base: vw_casino_main
+  + hei_dlc_windows_casino, hei_dlc_casino_aircon,
+    vw_dlc_casino_door, hei_dlc_casino_door,
+    vw_casino_carpark, vw_casino_garage, vw_casino_penthouse
+  NOTE: mpheist3 casino content (vault, heist interior) NOT included.
+  If added later, must gate on mpvinewood FIRST, then mpheist3.
+
+--- mpheist3 (Diamond Casino Heist) — GATED, independent of casino ---
+  Arcade: ch_int_placement_ch_interior_1_dlc_arcade_milo_
+  Loads even if mpvinewood is absent.
+
+--- mpchristmas2017 (Doomsday Heist) — GATED ---
+  Facility base: xm_x17dlc_int_placement_interior_33_x17dlc_int_02_milo_
+  + 9 hatch IPLs (xm_hatch_01/02/03/04/06/07/08/09/10_cutscene),
+    xm_hatch_closed, xm_siloentranceclosed_x17,
+    xm_bunkerentrance_door, xm_hatches_terrain, xm_hatches_terrain_lod
+
+--- mpgunrunning (Gunrunning) — GATED ---
+  Bunker base: gr_grdlc_interior_placement_interior_1_grdlc_int_02_milo_
+  + 11 exterior IPLs (gr_case0/1/2/3/4/5/6/7/9/10/11_bunkerclosed)
+  Gunrunning Yacht: gr_heist_yacht2 + bar/bedrm/bridge/enginrm/lounge
+
+--- mpbattle (After Hours) — GATED ---
+  Nightclub base: ba_int_placement_ba_interior_0_dlc_int_01_ba_milo_
+  + ba_int_placement_ba_interior_1_dlc_int_02_ba_milo_
+  + ba_int_placement_ba_interior_2_dlc_int_03_ba_milo_
+
+--- mpbiker (Bikers) — UNGATED ---
+  Clubhouse 1: bkr_biker_interior_placement_interior_0_biker_dlc_int_01_milo_
+  Clubhouse 2: bkr_biker_interior_placement_interior_1_biker_dlc_int_02_milo_
+  Meth Lab:    ..._2_biker_dlc_int_ware01_milo_
+  Weed Farm:   ..._3_biker_dlc_int_ware02_milo_
+  Cocaine:     ..._4_biker_dlc_int_ware03_milo_
+  Counterfeit: ..._5_biker_dlc_int_ware04_milo_
+  Doc Forgery: ..._6_biker_dlc_int_ware05_milo_
+  (full prefix: bkr_biker_interior_placement_interior_N_)
+
+--- mpexecutive (Finance and Felony) — UNGATED ---
+  CEO Offices: ex_dt1_02_office_01a, ex_dt1_11_office_01a,
+    ex_sm_13_office_01a, ex_sm_15_office_01a
+  Warehouses: ex_exec_warehouse_placement_interior_1_int_warehouse_s_dlc_milo_,
+    ex_exec_warehouse_placement_interior_0_int_warehouse_m_dlc_milo_,
+    ex_exec_warehouse_placement_interior_2_int_warehouse_l_dlc_milo_
+
+--- mpimportexport (Import/Export) — UNGATED ---
+  Vehicle Warehouse: imp_impexp_interior_placement_interior_1_impexp_intwaremed_milo_,
+    imp_impexp_interior_placement_interior_3_impexp_int_02_milo_
+  CEO Garages: imp_dt1_02/imp_dt1_11/imp_sm_13/imp_sm_15_cargarage_a/b/c,
+    imp_dt1_02/imp_dt1_11/imp_sm_13/imp_sm_15_modgarage
+
+--- mpheist (Heists) — UNGATED ---
+  Aircraft Carrier: hei_carrier, hei_carrier_int1/2/3/4/5/6
+  Heist Yacht: hei_yacht_heist + bar/bedrm/bridge/enginrm/lounge
+  MRPD extra: hei_dt1_19_interior_0_heist_police_dlc_milo_
+
+--- mplowrider (Lowriders) — UNGATED ---
+  Benny's: lr_sc1_02_interior_0_supermod_int_milo_
+
+--- mpsecurity (???) — UNGATED ---
+  Security Office: sf_int_placement_sec_interior_0_dlc_office_sec_milo_
+  Security Garage: sf_int_placement_sec_interior_2_dlc_garage_sec_milo_
+  Security Warehouse: sf_int_placement_sec_interior_7_dlc_warehouse_sec_milo_
+
+--- mpchristmas2018 (Arena War) — UNGATED ---
+  Arena: xs_arena_interior, xs_arena_interior_vip,
+    xs_arena_interior_mod, xs_arena_interior_mod_2, xs_arena_banners_ipl
+
+--- patchday3ng (Base game patch) — UNGATED ---
+  Crashed cargo plane: crashed_cargoplane
+  Burnt farm: farm_burnt, farm_burnt_props
+
+--- gtav (Base game) — UNGATED ---
+  Bahama Mamas: hei_sm_16_interior_v_bahama_milo_
+  Pillbox Hospital: rc12b_default
+  Red carpet: redCarpet
+  UFOs: ufo, ufo_eye, ufo_lod
+  Graffitis: ch3_rd2_bishopschickengraffiti,
+    cs5_04_mazebillboardgraffiti, cs5_roads_ronoilgraffiti
+
+Skipped: mpheist4 (Cayo Perico), North Yankton, cargo ship.
+
+
+PART 3: DOORS (per-frame tick)
+-------------------------------
+746-model door catalog. Runs every frame:
+  - Scans 30 models/frame, proximity + aim projection
+  - Persistent door tracking (no flicker)
+  - White markers: sphere = locked, ring = unlocked
+  - Marker centered on door (rotation-based offset), at handle height
+  - Right D-pad toggles lock
+  - Help text drawn over minimap
+
+
+PART 4: ENTITY SETS (per-frame ticks)
+--------------------------------------
+Activated when player is near interior and interior is valid:
+  - Bunker: Bunker_Style_A, standard sets, office, gun locker, range
+  - Nightclub: Style01, clubname, bar, lights
+  - Vehicle Warehouse: branded style, car floor hatch
+  - Arcade: constant geometry, ceiling, mural, floor, trophies,
+    plushies, screens
+  - Facility: Avenger parts, outfits, trophies, clutter, decal
+  - Penthouse: tint, pattern, spa bar, media bar, dealer
+  - Hangar: floor, crane tint, lighting, mod area, bedroom
+
+
+TECHNICAL NOTES
+---------------
+- Strict dev_ng typing: raw INT literals rejected where enums are
+  declared (MODEL_NAMES, BLIP_SPRITE, CONTROL_TYPE...). Raw-hash
+  natives redeclared by hash as OAI_* in oai/natives.sc.
+- IS_DISABLED_CONTROL_JUST_PRESSED unusable on this toolchain
+  (type-checker rejects every call form) — teleports use
+  walk-in + cooldown instead of E key.
+- File-scope arrays rejected by sc.exe in this build — timers use
+  individual variables.
+- No declarations inside IF blocks — all locals at PROC top.
+- No bare RETURN in PROCs — use IF/ELSE nesting or EXIT.
+- No ELSEIF — use captured state variables for toggle logic.
+- BOOL is not INT — use TRUE/FALSE, not 1/0.
+- Vector literal reassignment fails — use component assignment.
+- Native FUNC args cannot take vector literals — pass VECTOR vars.
+- SET_TEXT_OUTLINE() takes no parameters.
+- MARKER_TYPE enum ends at MARKER_PIT_LANE = 44. No vertical circle.
+  Use MARKER_RING (6) with 90-degree X rotation.
+- All coordinates from bob74_ipl (use only Bob's coords when available).

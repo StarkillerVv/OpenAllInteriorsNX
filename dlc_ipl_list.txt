@@ -1,0 +1,92 @@
+DLC IPL LIST — grouped, one per spot
+=======================================
+Curated from the DLC packs. Skip: mpheist4 (Cayo), North Yankton.
+
+AIRCRAFT CARRIER (mpheist)
+  hei_carrier
+  hei_carrier_int1
+  hei_carrier_int2
+  hei_carrier_int3
+  hei_carrier_int4
+  hei_carrier_int5
+  hei_carrier_int6
+
+HEIST YACHT (mpheist)
+  hei_yacht_heist
+  hei_yacht_heist_bar
+  hei_yacht_heist_bedrm
+  hei_yacht_heist_bridge
+  hei_yacht_heist_enginrm
+  hei_yacht_heist_lounge
+
+GUNRUNNING YACHT (mpgunrunning)
+  gr_heist_yacht2
+  gr_heist_yacht2_bar
+  gr_heist_yacht2_bedrm
+  gr_heist_yacht2_bridge
+  gr_heist_yacht2_enginrm
+  gr_heist_yacht2_lounge
+
+BIKER CLUBHOUSES (mpbiker)
+  Clubhouse 1:
+    bkr_biker_interior_placement_interior_0_biker_dlc_int_01_milo_
+  Clubhouse 2:
+    bkr_biker_interior_placement_interior_1_biker_dlc_int_02_milo_
+
+BIKER BUSINESSES (mpbiker)
+  Meth Lab:
+    bkr_biker_interior_placement_interior_2_biker_dlc_int_ware01_milo_
+  Weed Farm:
+    bkr_biker_interior_placement_interior_3_biker_dlc_int_ware02_milo_
+  Cocaine Lockup:
+    bkr_biker_interior_placement_interior_4_biker_dlc_int_ware03_milo_
+  Counterfeit Cash Factory:
+    bkr_biker_interior_placement_interior_5_biker_dlc_int_ware04_milo_
+  Document Forgery:
+    bkr_biker_interior_placement_interior_6_biker_dlc_int_ware05_milo_
+
+BUNKERS (mpgunrunning) — one per location
+  gr_case0_bunkerclosed   (Desert)
+  gr_case1_bunkerclosed   (SmokeTree)
+  gr_case2_bunkerclosed   (Scrapyard)
+  gr_case3_bunkerclosed   (Oilfields)
+  gr_case4_bunkerclosed   (RatonCanyon)
+  gr_case5_bunkerclosed   (Grapeseed)
+  gr_case6_bunkerclosed   (Farmhouse)
+  gr_case7_bunkerclosed   (Paleto)
+  gr_case9_bunkerclosed   (Route68)
+  gr_case10_bunkerclosed  (Zancudo)
+  gr_case11_bunkerclosed  (Route1)
+
+CASINO (mpheist3)
+  Vault:
+    ch_int_placement_ch_interior_6_dlc_casino_vault_milo_lt_milo_
+  Main floor:
+    ch_int_placement_ch_interior_0_dlc_casino_heist_milo__milo_
+  Hotel:
+    ch_int_placement_ch_interior_4_dlc_casino_hotel_milo_el_milo_
+
+ARCADE (mpheist3)
+  ch_int_placement_ch_interior_1_dlc_arcade_milo_o_
+
+ARENA (mpchristmas2018)
+  xs_arena_interior
+  xs_arena_interior_vip
+
+EXECUTIVE OFFICE (mpexecutive) — pick one style
+  ex_dt1_02_office_01a / 01b / 01c  (Old Spice)
+  ex_dt1_02_office_02a / 02b / 02c  (Executive)
+  ex_dt1_02_office_03a / 03b / 03c  (Power Broker)
+
+WAREHOUSES (mpexecutive)
+  Small:  ex_exec_warehouse_placement_interior_1_int_warehouse_s_dlc_milo_rehouse_s_milo_
+  Medium: ex_exec_warehouse_placement_interior_0_int_warehouse_m_dlc_milo_rehouse_m_milo_
+  Large:  ex_exec_warehouse_placement_interior_2_int_warehouse_l_dlc_milo_rehouse_l_milo_
+
+SECURITY (mpsecurity)
+  Office:   sf_int_placement_sec_interior_0_dlc_office_sec_milo_c_milo_
+  Garage:   sf_int_placement_sec_interior_2_dlc_garage_sec_milo_c_milo_
+  Warehouse: sf_int_placement_sec_interior_7_dlc_warehouse_sec_milo__sec_milo_
+
+MRPD EXTRA (mpheist) — already in oai
+  hei_dt1_19_interior_0_heist_police_dlc_milo_

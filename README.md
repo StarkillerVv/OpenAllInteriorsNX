@@ -1,0 +1,64 @@
+# Open All Interiors NX (OAI)
+
+Open All Interiors for the **GTA V Switch port (GTA5NX)**. A SanScript
+(`.sc` / `.nsc`) port of the InteriorsV logic: interiors across the map
+load, unlock and dress themselves as you play, with an in-game menu for
+toggles and customization.
+
+Current version: **v0.1.5**
+
+## What it does
+
+- **InteriorsV logic, per frame** — 39 interior handlers with 300 m
+  proximity load/unload, IPL swaps, conflict and mission guards, door
+  unlocks, entity sets and scenario groups.
+- **Doors** — proximity lock system over a 746-model door catalog.
+  White marker at a door: sphere = locked, ring = unlocked.
+  Right D-pad toggles the lock.
+- **Menu (LB + RB + Y)** — mgmenu-style menu: per-interior toggles,
+  Clubhouse and Facility styling, MC business options (equipment,
+  security, production), and a Blips page. B on the main page closes it.
+- **Blips and teleports** — 65 map blips, every one behind a menu
+  toggle, plus ground teleport markers.
+- **DLC interiors, gated** — DLC packs are detected continuously while
+  you play (proximity-based), and their interiors, blips and teleports
+  only appear when the pack is actually present: Casino, Arcade,
+  Facility, Bunker, Nightclub, Apartments, Executive, Import/Export,
+  Lowrider (Benny's), Security (Agency), Biker, Heist, Arena.
+
+## Install
+
+1. Put `oai.nsc` where your other `.nsc` scripts live (it also ships
+   pre-injected in a `script_rel.rpf` build).
+2. Load `oai` with the MG Menu NSC loader.
+3. The script runs the MP transition once at boot (about 10 s), then
+   everything is automatic.
+
+## Build from source
+
+Source is in `source/` (`oai.sc` + the `oai/` modules). It compiles
+with the GTA5NX-MG-Menu SDK toolchain (sc.exe) against the dev_ng
+headers. `oai.nsc` in this repo is the current compiled build.
+
+## Casino status
+
+The Diamond Casino content comes from 2 DLC packs: **mpvinewood**
+(The Diamond Casino & Resort) and **mpheist3** (The Diamond Casino
+Heist).
+
+What loads on Switch: the casino exterior, the Carpark
+(`vw_casino_carpark`), the Penthouse (`vw_casino_penthouse`), and all
+mpheist3 interiors — the Heist main floor, Vault, Vault Lobby, Loading
+Bay Garage, Arcade and Arcade Basement.
+
+What does not load: only the normal casino main floor
+(`vw_casino_main`). That IPL never activates on this port — requested
+through OAI and directly with the MG Menu IPL loader, with a valid
+trimmed content.xml and after the MP transition, `IS_IPL_ACTIVE` never
+turns true, while every other IPL from both packs loads normally.
+
+## Credits
+
+- InteriorsV logic, ported from the PC mod.
+- Interior coordinates and IPL sets: bob74_ipl.
+- Built on the GTA5NX-MG-Menu SDK by Geekmaxxer.

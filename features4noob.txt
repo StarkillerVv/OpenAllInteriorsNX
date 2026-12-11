@@ -1,0 +1,154 @@
+OAI — Open All Interiors v0.1.4 (simple guide)
+=============================================
+
+WHAT IS THIS?
+-------------
+A mod that opens up building interiors all over the map.
+Mostly automatic — plus a menu (LB + RB + X) for toggles
+and customization.
+
+HOW TO USE IT
+-------------
+Just play. Most things work automatically.
+
+- Blue markers on the ground = teleport spots. Walk into one and you'll be teleported inside.
+- Doors: walk up to any door to see a white marker. Locked = sphere, unlocked = ring.
+  Right D-pad toggles the lock. Everything starts unlocked.
+- Press LB + RB + X together to open the OAI menu.
+
+THE MENU (LB + RB + X)
+---------------------
+- Interiors: turn any of 13 interiors ON or OFF:
+  Clubhouse 1, Clubhouse 2, Meth Lab, Weed Farm, Cocaine Lockup,
+  Counterfeit Cash, Document Forgery, Hangar, Bunker, Arcade,
+  Facility, Nightclub, Casino
+- Clubhouse Style: walls, furnishings, decorative, mural (9 types),
+  gun locker, mod booth
+- Facility Style: decal (9 types), orbital cannon on/off,
+  lounge style, sleeping quarters style
+- MC Businesses: equipment (basic/upgrade), security, and
+  production toggles for all 5 biker businesses
+
+WHAT OPENS UP?
+---------------
+Story interiors (always open, 300m proximity):
+- Franklin's house, Michael's house, Trevor's trailer
+- FIB building (all floors, with teleports)
+- Humane Labs (with elevator teleport)
+- Union Depository (bank + vault, with teleport)
+- Lester's factory (restored after story), Lester's house
+- Solomon's office, the morgue, the motel (all with teleports)
+- Paleto Bay & Sandy Shores sheriff, Mission Row PD rooms
+- Pacific Standard vault, Fleeca banks, Blaine County bank
+- Epsilon building, foundry, slaughterhouse, scrapyard, chop shop
+- Tequi-la-la, Fame or Shame, Clucking Bell, janitor's house
+- O'Neil ranch, Omega's garage, Lifeinvader, Vangelico
+- Premium Deluxe Motorsport, Hayes Autos, Max Renda
+
+DLC INTERIORS (split per DLC)
+------------------------------
+mpvinewood (Diamond Casino & Resort) — GATED:
+- Casino main floor, carpark, garage, penthouse
+
+mpheist3 (Diamond Casino Heist) — GATED, independent of casino:
+- Arcade in Paleto Bay
+
+mpchristmas2017 (Doomsday Heist) — GATED:
+- Doomsday Facility (9 hatch entrances, customizable)
+
+mpgunrunning (Gunrunning) — GATED:
+- 11 bunkers + shared interior (Raton Canyon entrance)
+- Gunrunning yacht
+
+mpbattle (After Hours) — GATED:
+- 3 nightclubs
+
+mpbiker (Bikers):
+- 2 biker clubhouses (customizable)
+- All 5 biker businesses at real exterior locations (Meth, Weed,
+  Cocaine, Counterfeit Cash, Document Forgery)
+- Lost MC safehouse
+
+mpexecutive (Finance and Felony):
+- 4 CEO offices (Maze Bank, Arcadius, Maze Bank West, Lombank)
+- 4 warehouses (small, medium, large, vehicle)
+
+mpimportexport (Import/Export):
+- Vehicle warehouse
+- 4 CEO garages (one per office complex)
+
+mpheist (Heists):
+- Aircraft carrier
+- Heist yacht
+
+mplowrider (Lowriders):
+- Benny's Original Motor Works
+
+mpsecurity:
+- Security office, garage, warehouse
+
+mpchristmas2018 (Arena War):
+- Arena workshop + VIP area
+
+Base game:
+- Fort Zancudo hangar
+- Crashed cargo plane, burnt farm
+- Bahama Mamas, Pillbox Hospital, red carpet, UFOs, graffitis
+
+Teleport markers and map blips to get you where you need to go.
+
+DLC PROTECTION
+---------------
+The Switch port doesn't like big DLCs (mpchristmas2017, mpheist4,
+mpvinewood can destabilize the game). OAI now detects which DLCs
+are actually loaded and only enables those interiors:
+
+- At boot, only the base IPL for each DLC is requested.
+- After 5 seconds, the mod checks if each base IPL actually loaded.
+- If a DLC isn't present, its interiors, teleports, and blips are
+  skipped entirely — no markers leading to void, no broken exteriors.
+- Casino needs mpvinewood. Arcade needs mpheist3 (independent —
+  arcade loads even if casino doesn't).
+- Facility needs mpchristmas2017. Bunker needs mpgunrunning.
+  Nightclub needs mpbattle.
+
+If a DLC isn't in your setup, those interiors just won't appear.
+That's by design — it keeps the map stable.
+
+WHAT TO EXPECT WHEN LOADING
+----------------------------
+The game will freeze ~10 seconds with a loading circle — that's the
+MP transition so interiors work. You'll see "Open All Interiors
+v0.1.4" when it's ready.
+
+TIPS
+----
+- Blue markers = walk in to teleport. They draw within 300m.
+- Biker businesses use their real GTA Online exterior locations.
+- Facility has 9 hatch entrances (check your map).
+- Use the menu to toggle off anything you don't want.
+- Clubhouse/facility styles apply when the interior streams in.
+
+LIMITATIONS
+-----------
+- Some DLC interiors won't appear if those DLCs aren't in your
+  Switch setup (see DLC PROTECTION above). This is intentional.
+- Arcade machines are not spawned — bob74 has no data for them.
+  The arcade interior loads (bar, screens, trophies) but no cabinets.
+- Casino exterior is a hollow shell — the interior is underground.
+  Use the teleport marker at the entrance, don't walk through the
+  doors (you'll see through the map).
+
+CAUTION
+-------
+Tested in freeroam AFTER finishing the story. NOT tested during
+story missions — interiors swapping mid-mission could break things.
+Use at your own risk if you haven't finished the story.
+
+HAVE FUN!
+
+SHOUTOUT
+--------
+Geekmaxxer for cracking open Switch modding. NewTheft (Enable All
+Interiors) for the teleport coordinate reference. bob74 for the
+interior IPL database — all coordinates from his work.

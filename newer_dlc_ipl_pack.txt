@@ -1,0 +1,187 @@
+NEWER-DLC INTERIOR IPL PACK (from Enable All Interiors v45.1.0 decompile)
+============================================================================
+Source: workspace/user/files/EnableAllinteriors.decompiled_1_ytql.cs
+Extracted 2026-10-13. IPL lists are EAI's exact TOGGLE_IPL active sets;
+enter/exit coords + blip sprite are EAI's ActiveInterior teleport entries.
+REQUEST_IPL() each name at boot (same as OAI_DLC_BOOT pattern).
+Entity sets listed where EAI activates them (ACTIVATE_INTERIOR_ENTITY_SET).
+
+2699 VIABILITY (inference, not hardware-verified):
+Build 2699 = Jul 2022 (The Criminal Enterprises era). Current OAI v1.1
+loads sf_ (The Contract, Dec 2021) IPLs and works on hardware, so the
+confirmed ceiling is Dec 2021. reh_ (Criminal Enterprises, the 2699-era
+DLC) SHOULD exist but is untested on this port. xm3_ (Drug Wars, Dec 2022)
+and everything newer (m23_2, m24_1, m24_2, m25_1, m26_1) very likely
+ABSENT from 2699 files -> REQUEST_IPL would no-op (harmless) or the
+interior stays void.
+Blip sprites 776/777/779/819/826/830 are newer-DLC sprites; may not
+render on 2699 -> use a fallback sprite (e.g. 357) if blank.
+
+
+1) TUNER WORKSHOP (mp2021_01, Jul 2021) -- viable on 2699
+   IPLs: tr_int_placement_tr_interior_0_tuner_mod_garage_milo_
+   Entity sets: entity_set_bedroom, entity_set_car_lift_default,
+     entity_set_tints, entity_set_style_2 (EAI picks style_2)
+   Enter: 493.2297, -894.32, 24.73   Exit: -1358.061, 167.81, -99.8
+   Blip: 779
+
+2) LOS SANTOS CAR MEET (mp2021_01) -- viable on 2699
+   IPLs: tr_int_placement_tr_interior_6_tuner_car_meet_milo_,
+         xm_x17dlc_int_tun_entry
+   Entity sets: entity_set_meet_crew, entity_set_meet_lights,
+     entity_set_meet_lights_cheap, entity_set_test_crew,
+     entity_set_test_lights, entity_set_test_lights_cheap,
+     entity_set_time_trial
+   Enter: 779.598, -1867.766, 28.22   Exit: -2220.702, 1157.264, -24.25
+   Blip: 777
+
+3) RECORD A STUDIOS (mp2021_02 The Contract, Dec 2021) -- viable on 2699
+   IPLs: sf_musicrooftop, sf_musicrooftop_lod,
+         sf_int_placement_sec_interior_0_dlc_office_sec_milo_
+   Enter: -841.56, -229.24, 36.25   Exit: -1021.854, -92.17, -100.4
+   Blip: 819
+
+4) AGENCY (mp2021_02 The Contract) -- viable on 2699
+   IPLs: sf_fixeroffice_bh1_05, sf_fixeroffice_hw1_08,
+         sf_fixeroffice_kt1_05, sf_fixeroffice_kt1_08
+         (+ shared office interior:
+          sf_int_placement_sec_interior_0_dlc_office_sec_milo_ --
+          same IPL as Record A Studios)
+   Entity sets: applied per-office via ApplyTheContractOfficeProps
+     at (-1020.286, -427.302, 62.862), (384.814, -60.727, 102.363),
+     (-1003.911, -759.604, 60.895) [4th office coords in decompile]
+   Enter: 389.26, -75.19, 67.18   Exit: 372.63, -57.123, 102.36
+   Blip: 826
+
+5) AGENCY GARAGE (mp2021_02) -- viable on 2699
+   IPLs: sf_int_placement_sec_interior_2_dlc_garage_sec_milo_
+   Enter: 371.97, -60.067, 102.36   Exit: -1067.078, -85.76, -95.59
+   Blip: 357
+
+6) CRIMINAL ENTERPRISE WAREHOUSE (mp2022_01, Jul 2022) -- should exist (2699-era), untested
+   IPLs: reh_int_placement_sum2_interior_0_dlc_int_03_sum2_milo_
+   Entity sets: entity_set_office, entity_set_tint_options,
+     entity_set_light_option_<1-3>
+   Enter: 118.52, -3164.46, 5   Exit: 817.45, -3001.381, -69.99
+   Blip: 830
+
+7) CRIMINAL ENTERPRISE BASEMENT (mp2022_01) -- should exist (2699-era), untested
+   IPLs: reh_int_placement_sum2_interior_1_dlc_int_04_sum2_milo_
+   Entity sets: entity_set_style_<1-5>
+   Enter: 116.12, -2688.961, 5   Exit: 844.26, -3004.994, -45.4
+   Blip: 357
+
+8) DRUG WARS MORGUE (mp2022_02, Dec 2022) -- LIKELY ABSENT on 2699
+   IPLs: xm3_int_placement_xm3_interior_3_dlc_int_04_xm3_milo_
+   Enter: 232.23, -1360.9, 27.6   Exit: 506.1275, -2566.58, -59.92
+   Blip: 417
+
+9) DRUG WARS MULTISTORY GARAGE (mp2022_02) -- LIKELY ABSENT on 2699
+   IPLs: xm3_int_placement_xm3_interior_1_dlc_int_02_xm3_milo_
+   Enter: 316.94, -1104.8, 28.4   Exit: 519.76, -2639.702, -49.99
+   Blip: 357
+
+10) DRUG WARS JUGGALO HIDEOUT (mp2022_02) -- LIKELY ABSENT on 2699
+    IPLs: xm3_int_placement_xm3_interior_2_dlc_int_03_xm3_milo_
+    Entity sets: entity_set_freemode_1..11, entity_set_mission_2/3/6/8/9/11,
+      entity_set_roller_door_closed
+    Enter: 597.43, -408.15, 25.04   Exit: 572.94, -402.64, -70.64
+    Blip: 830
+
+11) SALVAGE YARD (mp2023_02 Chop Shop, Dec 2023) -- LIKELY ABSENT on 2699
+    IPLs: m23_2_int_placement_m23_2_interior_2_dlc_int_salvage_milo_
+    Enter: -512.422, -1738.619, 18.29   Exit: 1088, -2275, -50
+    Blip: 68
+
+12) CHOP SHOP WAREHOUSE A (mp2023_02) -- LIKELY ABSENT on 2699
+    IPLs: m23_2_int_placement_m23_2_interior_3_int_warehouse_milo_
+    Enter: 928.76, -2307.951, 29.5   Exit: 1220, -2280, -50
+    Blip: 357
+
+13) CHOP SHOP WAREHOUSE B (mp2023_02) -- LIKELY ABSENT on 2699
+    IPLs: m23_2_int_placement_m23_2_interior_8_dlc_int_warehouse2_milo_,
+          m23_2_int_placement_m23_2_interior_7_dlc_int_warehouse2_milo_
+    Enter: 877.07, -2403.086, 26.93   Exit: 1000, -2200, -50
+    Blip: 357
+
+14) CHOP SHOP COUNTERFEIT CASH FACTORY (mp2023_02) -- LIKELY ABSENT on 2699
+    IPLs: m23_2_int_placement_m23_2_interior_6_int_counterfeit_milo_,
+          m23_2_int_placement_m23_2_interior_5_int_counterfeit_milo_,
+          m23_2_int_placement_m23_2_interior_4_int_counterfeit_milo_,
+          m23_2_int_placement_m23_2_interior_1_int_counterfeit_milo_
+    Enter: -104.9, -1408.53, 28.6   Exit: 930, -2270, -51.4
+    Blip: 272
+
+15) BAIL OFFICE (mp2024_01 Bottom Dollar, Jun 2024) -- LIKELY ABSENT on 2699
+    IPLs: m24_1_int_placement_m24_1_interior_dlc_int_bounty_milo_
+    Enter: 485.7, -943.55, 26.15   Exit: 570.14, -2675.78, -50
+    Blip: 188
+
+16) BOTTOM DOLLAR MOD SHOP (mp2024_01) -- LIKELY ABSENT on 2699
+    IPLs: imp_sm_15_modgarage, imp_sm_13_modgarage,
+          imp_dt1_02_modgarage, imp_dt1_11_modgarage
+    Enter: 1240.216, -3257.247, 5.9   Exit: 649.7, -2678.85, -50
+    Blip: 72
+
+17) AGENTS OF SABOTAGE HACKER BASEMENT (mp2024_02, Dec 2024) -- LIKELY ABSENT on 2699
+    IPLs: m24_2_int_placement_interior_int_hacker_basement_milo_
+    Entity sets: SET_CARGO, SET_MALWARE_DRIVE, SET_PENT_DRONE, SET_PENT_EMP,
+      SET_PENT_ROB_EGG, SET_PENT_ROB_IDOL_01/02, SET_RC_CONTROLLER,
+      SET_SMARTKEY, SET_SONAR, SET_THERMAL, SET_WHISTLE_DRIVE,
+      SET_ZANC_ARMOR, SET_ZANC_KEYCARD, SET_ZANC_SCARAB
+    Enter: 739.97, -970.234, 23.45   Exit: 745.8, -998.58, -47.37
+    Blip: 473
+
+18) AGENTS OF SABOTAGE HACKER GARAGE (mp2024_02) -- LIKELY ABSENT on 2699
+    IPLs: m24_2_int_placement_interior_int_hacker_garage_milo_
+    Enter: 738.71, -948.67, 24.63   Exit: 733.62, -983.525, -67.74
+    Blip: 357
+
+19) MONEY FRONT CAR WASH OFFICE (mp2025_01, Jun 2025) -- LIKELY ABSENT on 2699
+    IPLs: m25_1_int_placement_interior_int_tycoon_car_wash_milo_
+    Entity sets: set_carwash_tints
+    Enter: 10.53, -1405.65, 28.2   Exit: 8.22, -1399.97, -75
+    Blip: 100
+
+20) MONEY FRONT SMOKE/HIGGINS OFFICE (mp2025_01) -- LIKELY ABSENT on 2699
+    IPLs: m25_1_int_placement_interior_int_tycoon_smoke_heli_milo_
+    Entity sets: set_heli, set_heli_tint, set_smoke, set_smoke_tint
+    Enter: -1163.356, -1565.465, 3.4   Exit: -1164.415, -1540.94, -50
+    Blip: 357
+
+21) KORTZ CENTER (mp2026_01) -- LIKELY ABSENT on 2699
+    IPLs: m26_1_int_placement_interior_int_art_worshop_milo_,
+          m26_1_int_placement_interior_int_exhibition_basement_milo_,
+          m26_1_int_placement_interior_int_exhibition_room_milo_,
+          m26_1_int_placement_interior_int_loading_bay_tunnel_milo_,
+          m26_1_int_placement_interior_int_sewers_access_milo_,
+          m26_1_mp2026_01_additions_exterior (+ _cctv, _maintenance,
+          _kortz_lowerbarriersn, _kortz_lowerbarriers_up)
+    Teleports: Kortz Center enter (-2290.609, 364.1249, 173.7028)
+               -> exit (2618.804, 5900.924, -49.85685), blip 776
+               Loading Bay enter (-2350.42, 261.7922, 163.5638)
+               -> exit (2739.363, 5850.747, -60.0642), blip 357
+               Sewer Access enter (-2304.079, 218.7717, 166.829)
+               -> exit (2715.198, 5904.249, -66.489), blip 14
+
+22) MANSION ART STUDIO -- no dedicated IPL in EAI (teleport only)
+    Shares the Kortz underground area; covered by the m26_1 set above.
+    Enter: -1647.862, 478.1452, 117.3968   Exit: 2588.974, 5953.709, -50.00682
+    Blip: 776
+
+23) SPLIT SIDES COMEDY CLUB -- no dedicated IPL in EAI (teleport only)
+    EAI loads no IPL for it; entry relies on base-game interior.
+    Enter: -430.04, 261.718, 82   Exit: 383.22, -1001.26, -100
+    Blip: 93
+
+NOTES
+-----
+- OAI's dlc_boot.sc pattern: one REQUEST_IPL() per name at boot.
+  Entity sets need the OAI_TRY_SETS-style per-frame retry (GET_INTERIOR_AT_COORDS
+  until valid) before ACTIVATE_INTERIOR_ENTITY_SET + REFRESH_INTERIOR.
+- Realistic shortlist for 2699: items 1-5 (Tuner/Contract era, same era
+  as IPLs OAI already loads) are the safe bets; 6-7 (Criminal Enterprises,
+  the 2699-era DLC) should exist but need a hardware check. Items 8-23
+  need DLCs newer than build 2699 and will very likely stay void.
+- EAI draws markers within 300m and uses walk-into teleports for these
+  (same as OAI's current pattern).
