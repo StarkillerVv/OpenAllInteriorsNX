@@ -40,6 +40,47 @@ Current version: **v0.1.5**
   Facility, Bunker, Nightclub, Apartments, Executive, Import/Export,
   Lowrider (Benny's), Security (Agency), Biker, Heist, Arena.
 
+## Interiors that load
+
+About **85 locations**:
+
+- **Story / InteriorsV (39)** — Clinton Residence, Franklin's Mansion,
+  Michael's House, Trevor's Trailer, Premium Deluxe Motorsport,
+  Lester's House, Lester's Factory, Lifeinvader, Floyd's House,
+  Vangelico, Max Renda, FIB Building, Chop Shop, Tequi-La-La,
+  Fame or Shame studio, Clucking Bell, Foundry, Epsilon Room,
+  Janitor's House, O'Neil Ranch, Scrapyard, Humane Labs, Omega's
+  Garage, Blaine County Bank, Dignity Yacht, Container Ship,
+  Union Depository Vault, Union Depository Parking, Slaughterhouse,
+  Solomon's Office, Story Meth Lab, Morgue, Motel, Paleto Sheriff
+  Office, Sandy Shores Sheriff Office, Police Station Rooms,
+  Yankton Surveillance, Pacific Bank Vault, Fleeca Banks
+- **Base game extras (3)** — Bahama Mamas, Pillbox Hospital,
+  MRPD heist interior
+- **Biker (7)** — Clubhouse 1, Clubhouse 2, Meth Lab, Weed Farm,
+  Cocaine Lockup, Counterfeit Cash Factory, Document Forgery Office
+- **Apartments (6)** — the six high-end apartment interiors
+- **Executive (7)** — 4 CEO Offices, 3 Warehouses (Small / Medium /
+  Large)
+- **Import/Export (6)** — Vehicle Warehouse, 4 CEO Garages,
+  CEO Mod Shop
+- **Heist (2)** — Aircraft Carrier, Heist Yacht
+- **Gunrunning (2)** — Bunker, Gunrunning Yacht
+- **Doomsday (1)** — Facility
+- **After Hours (1)** — Nightclub
+- **Arena War (1)** — Arena (workshop, VIP, mod garages)
+- **Smuggler's Run (1)** — Hangar
+- **Lowriders (1)** — Benny's Original Motor Works
+- **Security / The Contract (3)** — Agency Office, Agency Garage,
+  Agency Warehouse
+- **Casino, mpvinewood (3)** — Exterior, Carpark, Penthouse
+  (the main floor does **not** load — see Casino status)
+- **Casino Heist, mpheist3 (2)** — Arcade, Arcade Basement
+
+Not wired in yet: the mpheist3 heist casino interiors (Heist main
+floor, Vault, Vault Lobby, Loading Bay) load on the port, but OAI
+has no IPL requests, blips or teleports for them yet.
+
 ## Install
 
 1. Put `oai.nsc` where your other `.nsc` scripts live (it also ships
