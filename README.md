@@ -1,5 +1,14 @@
 # Open All Interiors NX (OAI)
 
+> **Disclaimer:** This is a fan-made mod, made for fun and shared
+> as-is, with no warranty of any kind. It is **not** affiliated with,
+> endorsed by, or connected to Rockstar Games, Take-Two Interactive
+> or Nintendo. *Grand Theft Auto* and *GTA* are trademarks of
+> Take-Two Interactive. You need a modded Nintendo Switch and your
+> own copy of the game — no game files are included in this repo.
+> Use it at your own risk: back up your saves before installing any
+> mod.
+
 Open All Interiors for the **GTA V Switch port (GTA5NX)**. A SanScript
 (`.sc` / `.nsc`) port of the InteriorsV logic: interiors across the map
 load, unlock and dress themselves as you play, with an in-game menu for
