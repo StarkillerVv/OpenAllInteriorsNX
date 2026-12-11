@@ -7,6 +7,11 @@ toggles and customization.
 
 Current version: **v0.1.5**
 
+> **Status: works, but unfinished.** The mod runs and most interiors
+> work, but it is not done — expect bugs, rough edges and occasional
+> problems. Development is slow, and it is shared as-is. See
+> **Known problems** below.
+
 ## What it does
 
 - **InteriorsV logic, per frame** — 39 interior handlers with 300 m
@@ -56,6 +61,20 @@ What does not load: only the normal casino main floor
 through OAI and directly with the MG Menu IPL loader, with a valid
 trimmed content.xml and after the MP transition, `IS_IPL_ACTIVE` never
 turns true, while every other IPL from both packs loads normally.
+
+## Known problems
+
+- **Casino main floor never loads** (`vw_casino_main`) — see Casino
+  status above. The full mpvinewood pack also crashes the game; use
+  the trimmed content.xml.
+- **Benny's blip position is approximate** — placed from map knowledge,
+  not from bob74 data, and not yet confirmed on hardware.
+- **Apartment teleport markers are untested** — they sit at the
+  interior coordinates (no exterior entrance data in bob74).
+- **Vangelico's one-time unlock is untested on hardware.**
+- **Partial fire-once conversion** — 10 of the 39 InteriorsV location
+  handlers use the newer fire-once logic; the rest still run the
+  original always-on behaviour.
 
 ## Credits
 
